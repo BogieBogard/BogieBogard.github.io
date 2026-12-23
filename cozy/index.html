@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<script type="module" crossorigin src="/assets/cozy-Cs6gjrsP.js"></script>
+<link rel="modulepreload" crossorigin href="/assets/BufferGeometryUtils-Bea-Ouxf.js">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Cozy</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#afd38a;color:#284538;font:600 16px system-ui;overflow:hidden}
+canvas{display:block}
+header,footer,#stick,#tools,#where,#speed,#map,#speech{position:fixed;z-index:1}
+:root{--ink:#123d3f;--paper:#fff3cf;--pop:#e54d24;--top:max(16px,env(safe-area-inset-top));--bot:max(18px,env(safe-area-inset-bottom))}
+header{top:var(--top);left:18px;pointer-events:none;transform:rotate(-2deg)}
+article{background:var(--paper);padding:8px 19px 9px 13px;box-shadow:3px 4px 0 var(--ink);border-left:6px solid var(--pop)}
+small{display:block;letter-spacing:2.5px;font:bold 10px system-ui;color:#b23c1e}
+b{font:bold italic 21px Georgia;color:var(--ink)}
+button{cursor:pointer;border:0;color:var(--ink);background:var(--paper);padding:12px 16px;font:800 14px system-ui;box-shadow:0 3px 0 var(--ink);border-radius:6px}
+button:active{transform:translateY(3px);box-shadow:none}
+#tools{right:16px;top:var(--top);display:flex;gap:6px}
+#tools button{width:40px;height:40px;padding:0;border-radius:50%;font-size:21px;border:2px solid var(--ink)}
+#map{top:calc(var(--top) + 75px);left:18px;width:118px;border:4px solid var(--paper);outline:2px solid var(--ink);transform:rotate(-2deg);cursor:pointer;box-shadow:2px 4px 0 var(--ink)}
+#where{left:50%;top:var(--top);transform:translateX(-50%);font:italic bold 19px Georgia;color:white;text-shadow:1px 2px 3px #183429;background:linear-gradient(90deg,transparent,#193b35ae 20% 80%,transparent);padding:9px 28px;pointer-events:none}
+footer{right:18px;bottom:var(--bot);display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:43vw}
+#act{background:var(--pop);color:white;border:2px solid #fff1cd;min-width:118px;font-size:16px}
+#brake,#slide{background:#10383fd6;border:1px solid #ffffff80;color:var(--paper);text-transform:uppercase;letter-spacing:1px;font-size:11px;min-height:40px}
+#stick{bottom:var(--bot);left:18px;border-radius:50%;width:116px;height:116px;background:radial-gradient(circle,#17394061 62%,#fff7dcbb 63% 65%,#22454061 66%);display:grid;place-items:center}
+#stick i{width:50px;height:50px;border:5px solid #fff2ce;background:radial-gradient(circle at 36% 23%,#ffad5b,#e64521 67%);box-shadow:0 5px 0 #762d1c;border-radius:50%}
+#speed{pointer-events:none;left:50%;transform:translateX(-50%);width:108px;bottom:var(--bot);filter:drop-shadow(1px 3px 2px #122f3355)}
+#speech{left:50%;transform:translateX(-50%);width:max-content;max-width:88%;padding:11px 18px;background:var(--paper);box-shadow:2px 4px 0 var(--ink);text-align:center}
+#speech{bottom:calc(var(--bot) + 166px);font-size:15px;pointer-events:none;border-radius:9px}
+#speech:empty{display:none}
+#guide{width:min(92vw,610px);max-height:86dvh;border:3px solid var(--ink);background:repeating-linear-gradient(0deg,#fbefcc,#fbefcc 30px,#eddfb6 31px);color:var(--ink);padding:20px;box-shadow:8px 9px 0 #193f3b77}
+#guide,#guide *{touch-action:pan-y}
+#guide::backdrop{background:#0e2835a8}
+#guide b{font-size:30px}
+#guide p{font:italic 16px Georgia}
+#guide button{background:none;text-align:left;padding:10px 6px;border-bottom:1px dashed #85633e88;box-shadow:none;border-radius:0}
+#guide #close{position:absolute;top:16px;right:14px}
+#destinations{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#destinations strong{grid-column:1/-1;font:italic bold 20px Georgia;margin-top:14px;color:#b64729}
+#atlas{width:100%;border:2px solid var(--ink)}
+@media(max-width:780px){#where{left:auto;right:9px;transform:none;top:calc(var(--top) + 50px);max-width:52%;font-size:15px;text-align:right;padding:7px 14px}#map{width:97px}#speed{width:82px}b{font-size:16px}#tools{right:9px;gap:4px}#tools button{width:35px;height:35px;font-size:18px}header{left:10px}article{padding:7px 8px}#stick{width:100px;height:100px;left:10px}footer{right:9px}#act{min-width:96px}#speech{font-size:13px}}
+@media(max-width:370px){#speed{width:64px}#tools button{width:31px;height:32px}b{font-size:14px}}
+@media(max-height:500px){#map{width:77px;top:80px}#speech{bottom:106px;max-width:48%}#where{font-size:14px}#stick{width:94px;height:94px}}
+</style>
+<header><article><small>★ COZY</small><b id="goal">High Street</b></article></header>
+<div id="tools"><button id="lens" aria-label="Switch camera">◉</button><button id="weather" aria-label="Change sky">☼</button><button id="horn" aria-label="Honk">♩</button><button id="sound" aria-label="Toggle sound">♫</button> <button id="help" aria-label="Controls">?</button></div>
+<canvas id="speed" width="296" height="232"></canvas>
+<div id="speech" role="status"></div>
+<div id="stick" aria-label="Movement pad"><i></i></div>
+<canvas id="map" width="400" height="320" role="button" tabindex="0" aria-label="Town guide"></canvas><div id="where"></div>
+<dialog id="guide"><small>COZY</small><b>Town guide</b><p id="directions"></p><canvas id="atlas" width="600" height="480"></canvas><div id="destinations"></div><button id="close">Close</button></dialog>
+<footer><button id="slide">Handbrake</button><button id="brake">Brake / reverse</button><button id="extra" hidden></button><button id="act">Get out</button></footer>
+</html>
