@@ -1124,7 +1124,7 @@ index 0000000..086631f
 +  }
 +}
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..83853dd 100644
+index 03edda0..40e5910 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -38,6 +38,7 @@ function stream(s,start){
@@ -1144,7 +1144,7 @@ index 03edda0..83853dd 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,115 @@ function moveCar(t,dt){
+@@ -254,6 +255,116 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -1204,10 +1204,11 @@ index 03edda0..83853dd 100644
 +  if(t.passing){
 +    const other=t.opponent
 +    lane=other.l
-+    // Clear John's flank before accelerating alongside him.
-+    speed=t.l>-.95?max(0,s.vel):max(28,s.vel+19)
-+    // A last-second brake keeps the wreck in the opposing lane.
-+    if(other.d-t.d<18)speed=min(speed,32)
++    // Align the front bumper with John's door, then match his pace.
++    const closing=clamp((gap-2.3)*4,-10,17)
++    speed=max(0,s.vel+(t.l>-.95?0:closing))
++    // Even at a crawl the opposing vehicle carries the impact.
++    other.speed=max(other.speed,40-speed)
 +    if(other.wrecked||!other.active||other.d<t.d-5)t.passing=false
 +  }else{
 +    // Take turns. The inside car taps the bumper while its partner
@@ -1223,18 +1224,18 @@ index 03edda0..83853dd 100644
 +      if(flank){
 +        const closing=phase>=3.5&&phase<7.8
 +        const swipe=phase>=6.3&&closing&&gap<2&&!cooling
-+        lane=s.l-(swipe?1.38:2.52)
++        lane=s.l-(swipe?1.12:2.52)
 +        const target=closing&&!cooling?0.6:13
 +        speed=max(0,s.vel+clamp((gap-target)*2,-8,9))
 +        if(t.l>s.l-2.1&&gap>4)speed=min(speed,s.vel)
 +      }else{
 +        const tap=phase>=.6&&phase<4&&!cooling
 +        lane=s.l
-+        speed=max(0,s.vel+clamp((gap-(tap?2.65:8))*1.8,-6,gap<6?3.5:14))
++        speed=max(0,s.vel+clamp((gap-(tap?1.85:8))*1.8,-6,gap<6?4.8:14))
 +      }
 +    }
 +    // Keep lateral clearance while withdrawing from a side swipe.
-+    if(gap<(following?13:5)&&t.l<s.l-1.45&&lane>s.l-1.2){
++    if(gap<(following?13:5)&&t.l<s.l-1.45&&lane>s.l-1){
 +      lane=max(-2.8,s.l-2.5)
 +      speed=max(0,s.vel-10)
 +    }
@@ -1260,7 +1261,7 @@ index 03edda0..83853dd 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +390,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +391,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -1277,7 +1278,7 @@ index 03edda0..83853dd 100644
      for(const other of near){
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..e10e61c
+index 0000000..5b34d44
 --- /dev/null
 +++ b/tests/chase.test.js
 @@ -0,0 +1,63 @@
@@ -1304,7 +1305,7 @@ index 0000000..e10e61c
 +        if(!car.wrecked||hits.has(car))continue
 +        assert.equal(car.opponent?.sign,-1)
 +        assert.ok(car.opponent.wrecked)
-+        assert.ok(car.d>s.d)
++        assert.ok(Math.abs((car.d+car.opponent.d)/2-s.d)<1)
 +        hits.set(car,s.d)
 +      }
 +    }
