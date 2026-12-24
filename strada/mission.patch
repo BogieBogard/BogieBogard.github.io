@@ -477,6 +477,90 @@ L#|5GZWZo43FQg+3
 literal 0
 HcmV?d00001
 
+diff --git a/src/casing.js b/src/casing.js
+index 219e86c..5fe9cb5 100644
+--- a/src/casing.js
++++ b/src/casing.js
+@@ -42,12 +42,12 @@ export function stepCasing(s,w,i,dt,speed,load,move){
+   const rear=i>1
+   const lock=rear?s.hand||0:0
+   if(!w.burst){
+-    const rub=s.scrape>.1&&w.shoulder>.22&&!s.contact?.traffic&&w.x*w.l>0
++    const rub=(!s.durable||s.grinding>.85)&&s.scrape>.1&&w.shoulder>.22&&!s.contact?.traffic&&w.x*w.l>0
+     if(!damage&&!rub&&lock<.4&&!w.treadHeat)return
+     if(rub){
+       // Sustained contact with the steel on this side cuts the outside
+       // shoulder. Sliding parallel to the rail is worse than resting on it.
+-      const abrasion=dt*min(speed,72)*s.scrape*w.shoulder*(.0058+.0056*(s.grinding||0))
++      const abrasion=(s.durable?.04:1)*dt*min(speed,72)*s.scrape*w.shoulder*(.0058+.0056*(s.grinding||0))
+       w.abrasion=min(1,w.abrasion+abrasion)
+       damage=s.tyreDamage[i]=min(1,damage+abrasion)
+     }
+@@ -55,12 +55,12 @@ export function stepCasing(s,w,i,dt,speed,load,move){
+     if(lock>.4||w.treadHeat){
+       const friction=smooth(.4,.96,lock)*smooth(8,41,speed)*bearing*(1-.66*w.film)
+       const cooling=.045+.14*w.film+.012*smooth(0,39,speed)
+-      w.treadHeat=max(0,w.treadHeat+dt*(.214*friction-w.treadHeat*cooling))
++      w.treadHeat=max(0,w.treadHeat+dt*((s.durable?.066:.214)*friction-w.treadHeat*cooling))
+       if(w.treadHeat<.0005)w.treadHeat=0
+     }
+     if(damage>.43&&w.pressure<.84){
+       const strain=smooth(.16,.76,1-w.pressure)
+-      w.fatigue+=dt*speed*strain*(.0028+.009*strain)*bearing*(1+min(w.treadHeat,1))
++      w.fatigue+=(s.durable?.2:1)*dt*speed*strain*(.0028+.009*strain)*bearing*(1+min(w.treadHeat,1))
+     }
+     if(damage>=rupture||w.fatigue>=1||w.treadHeat>=1){
+       ruptureWheel(s,w,i,w.treadHeat>=1?'lock':w.fatigue>=1?'puncture':w.abrasion>.34?'rail':'impact',speed,load)
+diff --git a/src/contact.js b/src/contact.js
+index b3dcd67..724f1da 100644
+--- a/src/contact.js
++++ b/src/contact.js
+@@ -81,7 +81,14 @@ function local(a,x,y,nx,ny){
+ // bumper hit spreads through the crash structure. Rear and mid-engine cars
+ // protect the powertrain better against nose impacts than rear intrusions.
+ // Each blow consumes a fraction of the remaining integrity.
++// Use the impulse-induced change in speed, not road speed. Leave the
++// collision solver untouched so a glancing contact still deflects the car.
++export const totalImpact=22
++export function wearSpeed(dv){
++  return dv>=totalImpact?dv:Math.max(0,dv-6)*.45
++}
+ export function mechanicalDamage(s,id,point,dv){
++  if(s.durable)dv=wearSpeed(dv)
+   if(dv<=1.35)return
+   const [x,,z]=point,edge=lineup[id].edge
+   const corner=smooth(.29,.91,abs(x)/edge)
+diff --git a/src/drive.js b/src/drive.js
+index 884f06b..6383451 100644
+--- a/src/drive.js
++++ b/src/drive.js
+@@ -5,7 +5,7 @@ import {resetRide} from './ride.js'
+ import {lineup} from './motor.js'
+ import {clamp,heading,stageAt,STAGE,LENGTH} from './route.js'
+ import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
+-import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
++import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V,totalImpact,wearSpeed} from './contact.js'
+ import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
+ import {scoreRace} from './race.js'
+ 
+@@ -153,6 +153,17 @@ export class Drive {
+   // scrape marks tangential rubs, and penalty is the time actually added in
+   // seconds. A critical hit includes the subsequent repair in its 8 s charge.
+   notifyContact(data){
++    if(this.durable){
++      data.critical=data.deltaV>=totalImpact&&!this.wrecked
++      if(!data.critical){
++        const dv=wearSpeed(data.deltaV)
++        if(!dv)return
++        const scale=dv/data.deltaV
++        data={...data,deltaV:dv,energyJ:data.energyJ*scale*scale,
++          normalImpulse:data.normalImpulse*scale,tangentImpulse:data.tangentImpulse*scale,
++          force:data.force*scale}
++      }
++    }
+     // Keep distinct cooldowns for a vehicle and the adjacent rail. When
+     // squeezed between them, alternating contact callbacks must not keep
+     // retriggering sparks, impact audio and time penalties every substep.
 diff --git a/src/driving.css b/src/driving.css
 new file mode 100644
 index 0000000..bbbe835
@@ -521,8 +605,26 @@ index 0000000..bbbe835
 +  #hud.leftPedals #touch button[data-hold="hand"] { left:auto;right:calc(.07 * var(--u)) }
 +  #hud #touch .touchShift { bottom:calc(var(--safeB) + 2.7 * var(--u)) }
 +}
+diff --git a/src/hud.js b/src/hud.js
+index 0b9976c..73f180a 100644
+--- a/src/hud.js
++++ b/src/hud.js
+@@ -182,6 +182,13 @@ export class HUD{
+     }
+     const fade=Math.max(s.ride?.frontFade??0,s.ride?.rearFade??0)
+     this.hot=fade>(this.hot?.054:.124)
++    if(s.durable){
++      const el=$('signal')
++      el.disabled=true
++      el.hidden=!this.hot||s.wrecked
++      if(!el.hidden&&el.textContent!=='Brake temperature high')el.textContent='Brake temperature high'
++      return
++    }
+     const tyre=tyreMessage(s)
+     const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38))
+     const touch=this.isTouch.matches
 diff --git a/src/main.js b/src/main.js
-index b1a57d1..8492cbc 100644
+index b1a57d1..20a8a18 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -20,6 +20,8 @@ import {Menu} from './menu.js'
@@ -534,7 +636,15 @@ index b1a57d1..8492cbc 100644
  const params=new URLSearchParams(location.search)
  const staging=params.get('test')==='1'
  const canvas=document.getElementById('world')
-@@ -95,15 +97,13 @@ export class Strada {
+@@ -61,6 +63,7 @@ export class Strada {
+     this.pacer=new FramePacer()
+     this.hud=new HUD(name=>this.action(name))
+     this.state=new Drive((type,data)=>this.event(type,data))
++    this.state.durable=true
+     this.trial=new Trial()
+     this.sectors=new SectorBook(staging)
+     this.journey=new Journey(staging)
+@@ -95,15 +98,13 @@ export class Strada {
      if(this.prefs.car)await this.select(this.prefs.car)
      else this.applyDesign()
      this.applyPrefs()
@@ -554,7 +664,7 @@ index b1a57d1..8492cbc 100644
      this.hud.root.hidden=staging&&!params.has('hud')
      if(staging)loader.hidden=true
      else{
-@@ -117,7 +117,7 @@ export class Strada {
+@@ -117,7 +118,7 @@ export class Strada {
        if(staging)this.installStudio()
      }
      if(!staging)requestAnimationFrame(this.frame)
@@ -563,7 +673,7 @@ index b1a57d1..8492cbc 100644
      addEventListener('pagehide',checkpoint)
      addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
      document.addEventListener('fullscreenchange',()=>{
-@@ -125,8 +125,8 @@ export class Strada {
+@@ -125,8 +126,8 @@ export class Strada {
      })
      document.addEventListener('visibilitychange',()=>{
        if(document.hidden)checkpoint()
@@ -574,7 +684,7 @@ index b1a57d1..8492cbc 100644
        this.last=0
        this.clearInput()
        this.invalidate()
-@@ -172,7 +172,21 @@ export class Strada {
+@@ -172,7 +173,21 @@ export class Strada {
    invalidate(){this.dirty=true}
    clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.last=0;this.resetStats()}
    resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
@@ -596,7 +706,7 @@ index b1a57d1..8492cbc 100644
      this.state.difficulty=this.prefs.difficulty
      this.state.reset(distance,mode)
      this.journey.begin(this.state)
-@@ -190,6 +204,13 @@ export class Strada {
+@@ -190,6 +205,13 @@ export class Strada {
      this.audio.bird=3
      this.menu.close()
      this.applyPrefs()
@@ -610,7 +720,7 @@ index b1a57d1..8492cbc 100644
    }
    async select(id){
      if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
-@@ -297,7 +318,7 @@ export class Strada {
+@@ -297,7 +319,7 @@ export class Strada {
      }
    }
    action(name){
@@ -619,7 +729,7 @@ index b1a57d1..8492cbc 100644
      const s=this.state,p=this.prefs
      if(name==='pause'||name==='photo'){
        this.audio.cue('confirm')
-@@ -358,6 +379,7 @@ export class Strada {
+@@ -358,6 +380,7 @@ export class Strada {
      if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
      if(type==='pilot')this.audio.cue(data?'confirm':'back')
      if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
@@ -627,7 +737,7 @@ index b1a57d1..8492cbc 100644
      if(type==='finish'){
        if(s.pair){this.menu.show('duoFinish');return}
        if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
-@@ -400,10 +422,12 @@ export class Strada {
+@@ -400,10 +423,12 @@ export class Strada {
      const s=this.state,g=this.game
      const seconds=this.last?(now-this.last)*.001:0
      this.last=now
@@ -641,7 +751,7 @@ index b1a57d1..8492cbc 100644
        !input.brake&&!input.hand&&!input.throttle&&!input.turn
      const still=!!this.menu.page||parked||this.duo.locked
      if(this.still!==still){
-@@ -420,11 +444,15 @@ export class Strada {
+@@ -420,11 +445,15 @@ export class Strada {
          if(this.step<budget)break
          this.step-=budget
          s.tick(input)
@@ -659,7 +769,7 @@ index b1a57d1..8492cbc 100644
        this.input.feedback.flush(now)
        if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
        const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
-@@ -454,11 +482,18 @@ export class Strada {
+@@ -454,11 +483,18 @@ export class Strada {
      const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
      try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
      finally{if(measure)this.workTimer.end()}
@@ -679,12 +789,25 @@ index b1a57d1..8492cbc 100644
 +  finally{release()}
  }
  export function launch(){return start().catch(fatal)}
+diff --git a/src/menu.js b/src/menu.js
+index 87fd9de..ac7600e 100644
+--- a/src/menu.js
++++ b/src/menu.js
+@@ -230,7 +230,7 @@ export class Menu {
+           ['brake','Pedals','Press the tall pedal for power or the wide one to brake. Hold the brake at a stop to reverse. Slide down to ease off.'],
+           ['rear','Cameras','Tap the viewfinder to switch views. Hold the mirror to look behind you.'],
+           ['tune','Customise','Open Settings and select Touch to move the pedals or change steering and control size.'],
+-          ['restart','Repair','Tap a damage warning to repair your car. You can also choose Repair from Pause.']].map(([pic,title,desc])=>
++          ['restart','Repair','Choose Repair from Pause.']].map(([pic,title,desc])=>
+             '<div>'+icon(pic)+'<div><b>'+title+'</b><p>'+desc+'</p></div></div>').join('')+'</div>'
+       }
+       footer=hints(['back','Back','Esc'])
 diff --git a/src/mission.css b/src/mission.css
 new file mode 100644
-index 0000000..3a22732
+index 0000000..007e103
 --- /dev/null
 +++ b/src/mission.css
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,102 @@
 +#story{position:fixed;inset:0;z-index:7;pointer-events:none;--pink:#ff68ac;font-family:system-ui,sans-serif;color:white}
 +#story .ring{position:absolute;inset:0;display:grid;align-items:end;justify-items:center;background:linear-gradient(transparent,#08081966);transition:opacity .38s;opacity:0}
 +#story .handset{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -762,7 +885,11 @@ index 0000000..3a22732
 +  backdrop-filter:grayscale(1) contrast(1.45) brightness(.88);
 +  animation:appear .32s both;
 +}
-+#story[data-phase=failed] .outcome :is(small,p){display:none}
++#story[data-phase=failed] .outcome small{display:none}
++#story[data-phase=failed] .outcome p{
++  position:absolute;top:calc(49% + min(8vw,11vh,84px));margin:0;
++  font-size:clamp(16px,2.5vw,26px);font-weight:650;text-shadow:0 2px 6px #280008
++}
 +#story[data-phase=failed] h1{
 +  position:absolute;top:49%;margin:0;color:#fff8f6;
 +  font:normal min(12.5vw,17vh,128px)/1 Anton,Impact,sans-serif;
@@ -785,7 +912,7 @@ index 0000000..3a22732
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..c33962c
+index 0000000..48a5a3b
 --- /dev/null
 +++ b/src/mission.js
 @@ -0,0 +1,137 @@
@@ -866,7 +993,7 @@ index 0000000..c33962c
 +    if(this.ended)return
 +    this.phase(win?'complete':'failed')
 +    this.get('h1').textContent=win?'Mission complete':'Mission failed'
-+    this.get('p').textContent=win?'You met the encryption specialist.':this.app.state.wrecked?'The car was totaled.':'You missed the meeting point.'
++    this.get('p').textContent=win?'You met the encryption specialist.':this.app.state.wrecked?'The car was destroyed':'You missed the meeting point.'
 +    this.app.clearInput()
 +    this.app.audio.sleep(true)
 +    if(matchMedia('(pointer:fine)').matches)this.get('#retry').focus({preventScroll:true})
@@ -926,3 +1053,44 @@ index 0000000..c33962c
 +    this.el.remove()
 +  }
 +}
+diff --git a/tests/durability.test.js b/tests/durability.test.js
+new file mode 100644
+index 0000000..05b89b3
+--- /dev/null
++++ b/tests/durability.test.js
+@@ -0,0 +1,35 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {Drive} from '../src/drive.js'
++import {mechanicalDamage} from '../src/contact.js'
++import {stepCasing} from '../src/casing.js'
++
++test('brief scuffs leave no damage even at speed',()=>{
++ const s=new Drive()
++ s.durable=true
++ s.scrape=1
++ s.grinding=.5
++ const w=s.ride.wheels[1]
++ w.shoulder=1
++ w.l=4
++ for(let i=0;i<30;i++){
++   mechanicalDamage(s,0,[1,0,w.z],6)
++   s.impact(6,1)
++   stepCasing(s,w,1,1/120,60,.25,1)
++ }
++ assert.deepEqual(s.tyreDamage,[0,0,0,0])
++ assert.equal(s.bodyWear+s.engineDamage+w.abrasion,0)
++ s.grinding=1
++ for(let i=0;i<120;i++)stepCasing(s,w,1,1/120,60,.25,1)
++ assert.ok(w.abrasion>0&&w.abrasion<.03)
++})
++test('substantial hit remains drivable, hard impact totals',()=>{
++ const s=new Drive()
++ s.durable=true
++ mechanicalDamage(s,0,[1,0,s.ride.wheels[1].z],16)
++ assert.ok(s.tyreDamage[1]<.25)
++ s.impact(16,1)
++ assert.equal(s.wrecked,false)
++ s.impact(30,1)
++ assert.equal(s.wrecked,true)
++})
