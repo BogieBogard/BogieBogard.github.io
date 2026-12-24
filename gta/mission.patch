@@ -15010,6 +15010,96 @@ L#|5GZWZo43FQg+3
 literal 0
 HcmV?d00001
 
+diff --git a/src/audio.js b/src/audio.js
+index 06b31c3..9c97b9c 100644
+--- a/src/audio.js
++++ b/src/audio.js
+@@ -188,7 +188,7 @@ export class AudioDirector{
+         if(this.music===el)this.switchTrack((this.i+1)%tracks.length)
+       })
+       el.addEventListener('error',()=>{
+-        if(this.music===el)this.unavailable=true
++        if(this.music===el)this.bufferedMusic(el)
+       })
+       return {el,fader}
+     })
+@@ -206,7 +206,8 @@ export class AudioDirector{
+     this.fx=bus(ac,this.mix,0)
+     this.menu=bus(ac,this.mix,0)
+     this.duck=bus(ac,this.mix)
+-    this.score=bus(ac,this.duck,0)
++    this.dialogueLevel=bus(ac,this.duck)
++    this.score=bus(ac,this.dialogueLevel,0)
+     this.world=bus(ac,this.fx)
+     const body=this.body=ac.createBiquadFilter()
+     body.type='peaking'
+@@ -305,13 +306,55 @@ export class AudioDirector{
+     this.syncMotor()
+     this.musicPlay()
+   }
++  speaking(active){
++    if(!this.dialogueLevel)return
++    clearTimeout(this.restoreLevel)
++    const level=this.dialogueLevel.gain
++    if(active)move(level,.78,this.ac.currentTime,.085)
++    else this.restoreLevel=setTimeout(()=>move(level,1,this.ac.currentTime,.38),420)
++  }
++  // A mobile browser can unlock Web Audio for speech but reject media.play().
++  // Only decode a whole track if streaming fails, to keep normal memory use low.
++  async bufferedMusic(el){
++    if(el!==this.music||this.backup||this.asleep||this.prefs.muted||!this.prefs.music)return
++    const pending=this.backup={}
++    const url=el.src
++    try{
++      const response=await fetch(url)
++      if(!response.ok)throw Error('Track unavailable')
++      const buffer=await this.ac.decodeAudioData(await response.arrayBuffer())
++      if(this.backup!==pending)return
++      const source=pending.source=this.ac.createBufferSource()
++      source.buffer=buffer
++      source.connect(this.score)
++      el.pause()
++      source.onended=()=>{
++        if(this.backup===pending)this.switchTrack((this.i+1)%tracks.length)
++      }
++      source.start(0,el.currentTime%buffer.duration)
++    }catch{
++      if(this.backup===pending){this.backup=null;this.unavailable=true}
++    }
++  }
++  stopBackup(){
++    clearTimeout(this.streamCheck)
++    this.backup?.source?.stop()
++    this.backup=null
++  }
+   musicPlay(){
+     if(!this.music)return
+     if(!this.prefs.music||this.prefs.muted||this.asleep){
++      if(!this.prefs.music||this.prefs.muted)this.stopBackup()
+       for(const {el} of this.decks)if(!el.paused)el.pause()
+-    }else if(this.music.paused&&!this.unavailable){
+-      // A gesture later on can retry if an autoplay policy rejects this one.
+-      this.music.play().catch(()=>{})
++    }else if(this.music.paused&&!this.unavailable&&!this.backup){
++      const el=this.music,position=el.currentTime
++      clearTimeout(this.streamCheck)
++      this.streamCheck=setTimeout(()=>{
++        if(el.currentTime===position)this.bufferedMusic(el)
++      },3500)
++      el.play().catch(error=>{
++        if(error.name!=='AbortError')this.bufferedMusic(el)
++      })
+     }
+   }
+   sleep(value){
+@@ -331,6 +374,7 @@ export class AudioDirector{
+   }
+   switchTrack(id){
+     if(!tracks[id])return
++    this.stopBackup()
+     this.i=this.prefs.track=id
+     this.unavailable=false
+     if(this.music){
 diff --git a/src/casing.js b/src/casing.js
 index 219e86c..5fe9cb5 100644
 --- a/src/casing.js
@@ -15556,10 +15646,10 @@ index 0000000..9444c2d
 +#voiceNote{margin:.9em 0}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..140330b
+index 0000000..e4f61fc
 --- /dev/null
 +++ b/src/mission.js
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,186 @@
 +import {speak,stopVoice,clipLength,warmVoices} from './voices.js'
 +import {startChase} from './traffic.js'
 +import {roadPoint} from './route.js'
@@ -15584,6 +15674,16 @@ index 0000000..140330b
 +export class Mission{
 +  constructor(app){
 +    this.app=app
++    // Restore silent legacy music settings once. Respect later slider changes.
++    try{
++      if(!localStorage.getItem('lighthouse.mix.v2')){
++        if(!app.prefs.muted&&app.prefs.music<.05){
++          app.prefs.music=.38
++          app.save()
++        }
++        localStorage.setItem('lighthouse.mix.v2','1')
++      }
++    }catch{}
 +    warmVoices()
 +    const el=this.el=document.createElement('section')
 +    el.id='story'
@@ -15909,10 +16009,10 @@ index 03edda0..a078f98 100644
      for(const other of near){
 diff --git a/src/voices.js b/src/voices.js
 new file mode 100644
-index 0000000..70a2e54
+index 0000000..e5ce23c
 --- /dev/null
 +++ b/src/voices.js
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,142 @@
 +// Kokoro 82M v1.0. Only the selected lines are fetched, never model weights.
 +const cast={
 +  Lucy:{Heart:'af_heart',Bella:'af_bella',Nicole:'af_nicole'},
@@ -15997,6 +16097,7 @@ index 0000000..70a2e54
 +const buffers=new Map()
 +let current=null
 +export function stopVoice(){
++  current?.audio?.speaking(false)
 +  current?.source?.stop()
 +  current=null
 +}
@@ -16019,6 +16120,11 @@ index 0000000..70a2e54
 +    source.buffer=buffer
 +    source.connect(mix)
 +    source.start(0,from)
++    ticket.audio=app.audio
++    ticket.audio.speaking(true)
++    source.onended=()=>{
++      if(current===ticket){ticket.audio.speaking(false);current=null}
++    }
 +  }).catch(()=>{
 +    buffers.delete(url)
 +    if(current===ticket&&preview){
