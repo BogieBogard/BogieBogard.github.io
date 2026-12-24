@@ -548,7 +548,7 @@ index 219e86c..5fe9cb5 100644
      if(damage>=rupture||w.fatigue>=1||w.treadHeat>=1){
        ruptureWheel(s,w,i,w.treadHeat>=1?'lock':w.fatigue>=1?'puncture':w.abrasion>.34?'rail':'impact',speed,load)
 diff --git a/src/contact.js b/src/contact.js
-index b3dcd67..724f1da 100644
+index b3dcd67..c9e35ff 100644
 --- a/src/contact.js
 +++ b/src/contact.js
 @@ -81,7 +81,14 @@ function local(a,x,y,nx,ny){
@@ -566,6 +566,18 @@ index b3dcd67..724f1da 100644
    if(dv<=1.35)return
    const [x,,z]=point,edge=lineup[id].edge
    const corner=smooth(.29,.91,abs(x)/edge)
+@@ -258,7 +265,10 @@ export function vehicleContact(player,traffic,isPlayer=true){
+   if(abs(player.d-traffic.d)>5.49||abs(player.l-traffic.l)>5.07)return
+   const a=proxy(player,isPlayer),b=proxy(traffic,false)
+   const hit=faceContact(a,b)
+-  if(hit)solve(a,b,hit,0)
++  if(hit){
++    solve(a,b,hit,0)
++    if(isPlayer&&traffic.pursuer)traffic.releaseAt=player.time+2
++  }
+ }
+ 
+ export function roadWidth(d,side,rails){
 diff --git a/src/drive.js b/src/drive.js
 index 884f06b..6383451 100644
 --- a/src/drive.js
@@ -1112,7 +1124,7 @@ index 0000000..086631f
 +  }
 +}
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..6ed00fb 100644
+index 03edda0..83853dd 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -38,6 +38,7 @@ function stream(s,start){
@@ -1132,7 +1144,7 @@ index 03edda0..6ed00fb 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,87 @@ function moveCar(t,dt){
+@@ -254,6 +255,115 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -1146,7 +1158,7 @@ index 03edda0..6ed00fb 100644
 +    s.traffic.push(car)
 +    return car
 +  })
-+  s.chase={cars,rng,stop}
++  s.chase={cars,rng,stop,started:s.time}
 +  s.nearby.push(...cars)
 +}
 +
@@ -1198,6 +1210,34 @@ index 03edda0..6ed00fb 100644
 +    if(other.d-t.d<18)speed=min(speed,32)
 +    if(other.wrecked||!other.active||other.d<t.d-5)t.passing=false
 +  }else{
++    // Take turns. The inside car taps the bumper while its partner
++    // runs wide, draws level, brushes the door and drops back.
++    const phase=(s.time-s.chase.started)%9
++    const flank=following||(second&&phase>=4)
++    const room=s.l>.45&&s.l<2.65&&!s.traffic.some(a=>
++      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-35&&a.d<s.d+(a.sign<0?110:25)+s.vel)
++    const attacking=s.vel>7&&!s.wrecked&&abs(s.yaw)<.22&&
++      s.d<(following?lead:t).passAt-max(100,s.vel*6.5)&&(!lead.passing||lead.wrecked)
++    if(attacking&&room){
++      const cooling=s.time<t.releaseAt
++      if(flank){
++        const closing=phase>=3.5&&phase<7.8
++        const swipe=phase>=6.3&&closing&&gap<2&&!cooling
++        lane=s.l-(swipe?1.38:2.52)
++        const target=closing&&!cooling?0.6:13
++        speed=max(0,s.vel+clamp((gap-target)*2,-8,9))
++        if(t.l>s.l-2.1&&gap>4)speed=min(speed,s.vel)
++      }else{
++        const tap=phase>=.6&&phase<4&&!cooling
++        lane=s.l
++        speed=max(0,s.vel+clamp((gap-(tap?2.65:8))*1.8,-6,gap<6?3.5:14))
++      }
++    }
++    // Keep lateral clearance while withdrawing from a side swipe.
++    if(gap<(following?13:5)&&t.l<s.l-1.45&&lane>s.l-1.2){
++      lane=max(-2.8,s.l-2.5)
++      speed=max(0,s.vel-10)
++    }
 +    // Follow John around slower traffic, leaving space for the return.
 +    for(const car of s.traffic){
 +      if(car.pursuer||car.sign<0||!car.active)continue
@@ -1220,7 +1260,7 @@ index 03edda0..6ed00fb 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +362,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +390,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -1237,10 +1277,11 @@ index 03edda0..6ed00fb 100644
      for(const other of near){
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..90321f0
+index 0000000..e10e61c
 --- /dev/null
 +++ b/tests/chase.test.js
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,63 @@
++import {vehicleContact} from '../src/contact.js'
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
 +import {Drive} from '../src/drive.js'
@@ -1275,6 +1316,34 @@ index 0000000..90321f0
 +    assert.ok(!s.traffic.some(t=>t.pursuer))
 +  })
 +}
++
++test('repeated bumper and door contacts leave John driving',()=>{
++  const s=new Drive()
++  s.reset(21000,'drive')
++  s.started=true
++  startChase(s,23965)
++  let rear=0,side=0
++  while(s.d<23965){
++    // Restore a steady driver line after each physics step.
++    s.vel=30
++    s.l=1.8
++    s.yaw=s.rot=s.sideVel=0
++    s.d+=s.vel/120
++    s.time+=1/120
++    s.updateTraffic(1/120)
++    for(const car of s.chase.cars){
++      const ready=!(car.releaseAt>s.time)
++      vehicleContact(s,car)
++      if(ready&&car.releaseAt>s.time){
++        if(s.d-car.d>3)rear++
++        else side++
++      }
++    }
++    assert.ok(!s.wrecked)
++  }
++  assert.ok(rear>=2&&side>=2)
++  assert.ok(s.chase.cars.every(car=>car.wrecked&&car.opponent?.wrecked))
++})
 diff --git a/tests/durability.test.js b/tests/durability.test.js
 new file mode 100644
 index 0000000..05b89b3
