@@ -881,10 +881,10 @@ index 87fd9de..ac7600e 100644
        footer=hints(['back','Back','Esc'])
 diff --git a/src/mission.css b/src/mission.css
 new file mode 100644
-index 0000000..c7cf572
+index 0000000..c9950f0
 --- /dev/null
 +++ b/src/mission.css
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,101 @@
 +#story{position:fixed;inset:0;z-index:7;pointer-events:none;--pink:#ff68ac;font-family:system-ui,sans-serif;color:white}
 +#story .ring{position:absolute;inset:0;display:grid;align-items:end;justify-items:center;background:linear-gradient(transparent,#08081966);transition:opacity .38s;opacity:0}
 +#story .handset{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -920,6 +920,7 @@ index 0000000..c7cf572
 +#story .caption,#story .target{position:absolute;text-align:center;font-size:clamp(17px,2.4vw,25px);font-weight:750;line-height:1.2;letter-spacing:-.025em;text-shadow:0 2px 3px #000,0 0 8px #000;-webkit-text-stroke:2.7px #100d19;paint-order:stroke fill}
 +#story .caption{left:50%;transform:translateX(-50%);width:min(92vw,690px);bottom:9%;text-wrap:balance;animation:appear .25s}
 +#story .caption b,#story .target{color:var(--pink);font-weight:900}
++#story .caption b[data-speaker="John"]{color:#65bcff}
 +#story[data-phase=talk] b:after{content:': '}
 +#story .target{transform:translate(-50%,-100%);font-size:17px}
 +#story .target svg{display:block;margin:4px auto;width:44px;filter:drop-shadow(0 2px 3px #38152b);animation:point .8s ease-in-out infinite alternate}
@@ -987,16 +988,17 @@ index 0000000..c7cf572
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..5a4d43b
+index 0000000..7d0e907
 --- /dev/null
 +++ b/src/mission.js
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,151 @@
 +import {startChase} from './traffic.js'
 +import {roadPoint} from './route.js'
 +import './driving.css'
 +import './mission.css'
 +
 +const stop=23965
++const dialogue=(name,text)=>`<b data-speaker="${name}">${name}</b> ${text}`
 +const script=[
 + [0,'Lucy','John, are you on your way?'],
 + [3,'John','Yeah. I’m on the coast road. I’ve got the drive.'],
@@ -1095,7 +1097,7 @@ index 0000000..5a4d43b
 +      const line=script.findLast(row=>row[0]<=t)
 +      if(line!==this.line){
 +        this.line=line
-+        box.innerHTML='<b>'+line[1]+'</b> '+line[2]
++        box.innerHTML=dialogue(line[1],line[2])
 +        box.hidden=false
 +      }
 +    }
@@ -1104,8 +1106,8 @@ index 0000000..5a4d43b
 +    const chaseTime=t-7
 +    if(!s.chase&&chaseTime>=0&&gap>320)startChase(s,stop)
 +    const objectiveTime=s.chase?t-7:t
-+    const text=s.chase&&chaseTime<3.5?'<b>John</b> Two cars in the mirror.':
-+      s.chase&&chaseTime<7?'<b>John</b> They’re after the drive.':
++    const text=s.chase&&chaseTime<3.5?dialogue('John','Two cars in the mirror.'):
++      s.chase&&chaseTime<7?dialogue('John','They’re after the drive.'):
 +      gap<320?'Drive to <b>Punta Stella.</b>':objectiveTime<15?'Meet the <b>encryption specialist.</b>':''
 +    if(this.line!==text){box.innerHTML=text;this.line=text;box.hidden=!text}
 +    box.style.opacity=gap>=320&&objectiveTime>14?'0':'1'
