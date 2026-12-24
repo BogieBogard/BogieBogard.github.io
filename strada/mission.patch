@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index a89119f..f3aa8e3 100644
+index a89119f..41bee86 100644
 --- a/index.html
 +++ b/index.html
 @@ -1,12 +1,14 @@
@@ -26,7 +26,7 @@ index a89119f..f3aa8e3 100644
 -      <p class="routeName">Passo Sera</p>
 -    </div>
 -    <div class="photoNote">
-+    <h1 class="bootBlock" style="margin:0;font:400 clamp(34px,8vw,66px)/1.12 Anton,system-ui,sans-serif;text-shadow:0 2px 12px #0008">loading mission</h1>
++    <h1 class="bootBlock" style="margin:0;font:400 clamp(34px,8vw,66px)/1.12 Anton,system-ui,sans-serif;text-shadow:0 2px 12px #0008">Loading Mission</h1>
 +    <div class="photoNote" hidden>
        <span id="plateName">Starting grid</span>
        <span id="platePlace">Lago di Sera</span>
@@ -655,7 +655,7 @@ index 0b9976c..73f180a 100644
      const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38))
      const touch=this.isTouch.matches
 diff --git a/src/main.js b/src/main.js
-index b1a57d1..20a8a18 100644
+index b1a57d1..01dbf16 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -20,6 +20,8 @@ import {Menu} from './menu.js'
@@ -764,7 +764,7 @@ index b1a57d1..20a8a18 100644
      if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
      if(type==='pilot')this.audio.cue(data?'confirm':'back')
      if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
-+    if(type==='finish'&&this.mission){this.mission.end(false);return}
++    if(type==='finish'&&this.mission)return
      if(type==='finish'){
        if(s.pair){this.menu.show('duoFinish');return}
        if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
@@ -782,10 +782,11 @@ index b1a57d1..20a8a18 100644
        !input.brake&&!input.hand&&!input.throttle&&!input.turn
      const still=!!this.menu.page||parked||this.duo.locked
      if(this.still!==still){
-@@ -420,11 +445,15 @@ export class Strada {
+@@ -420,11 +445,16 @@ export class Strada {
          if(this.step<budget)break
          this.step-=budget
          s.tick(input)
++        if(this.mission?.arrive())return
 +        if(this.mission&&s.wrecked){
 +          this.mission.crash()
 +          if(s.wreckTime>=missionFailAt)break
@@ -800,7 +801,7 @@ index b1a57d1..20a8a18 100644
        this.input.feedback.flush(now)
        if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
        const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
-@@ -454,11 +483,18 @@ export class Strada {
+@@ -454,11 +484,18 @@ export class Strada {
      const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
      try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
      finally{if(measure)this.workTimer.end()}
@@ -943,10 +944,10 @@ index 0000000..007e103
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..48a5a3b
+index 0000000..05e7fd8
 --- /dev/null
 +++ b/src/mission.js
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,144 @@
 +import {roadPoint} from './route.js'
 +import './driving.css'
 +import './mission.css'
@@ -961,7 +962,7 @@ index 0000000..48a5a3b
 + [19,'John','Wait. The woman in the photo?'],
 + [22,'Lucy','Yeah. She’s meeting you at Punta Stella.'],
 + [26,'John','The lighthouse?'],
-+ [28,'Lucy','Past the last bridge. Stop on the right.'],
++ [28,'Lucy','Just past the last bridge. Look for the beacon.'],
 + [32,'John','I’ll call you when I get there.']
 +]
 +const phone='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2h3l2 6-3 2q2 5 7 7l2-3 6 2v3q0 3-4 3C10 21 3 14 2 6q0-4 3-4Z"/></svg>'
@@ -1024,7 +1025,7 @@ index 0000000..48a5a3b
 +    if(this.ended)return
 +    this.phase(win?'complete':'failed')
 +    this.get('h1').textContent=win?'Mission complete':'Mission failed'
-+    this.get('p').textContent=win?'You met the encryption specialist.':this.app.state.wrecked?'The car was destroyed':'You missed the meeting point.'
++    this.get('p').textContent=win?'You met the encryption specialist.':'The car was destroyed'
 +    this.app.clearInput()
 +    this.app.audio.sleep(true)
 +    if(matchMedia('(pointer:fine)').matches)this.get('#retry').focus({preventScroll:true})
@@ -1056,15 +1057,10 @@ index 0000000..48a5a3b
 +    }
 +    if(this.mode!=='objective')return
 +    const gap=stop-s.d
-+    if(gap< -21)return this.end(false)
-+    const inside=gap<=14
-+    const right=s.l>.5
-+    this.parked=inside&&right&&s.kmh<1?(this.parked||0)+Math.min(dt,.1):0
-+    if(this.parked>=.75)return this.end(true)
-+    const text=inside?(right?'Stop here.':'Move to the right lane.'):gap<320?'Park on the right at <b>Punta Stella.</b>':t<15?'Meet the <b>encryption specialist.</b>':''
++    const text=gap<320?'Drive to <b>Punta Stella.</b>':t<15?'Meet the <b>encryption specialist.</b>':''
 +    if(this.line!==text){box.innerHTML=text;this.line=text;box.hidden=!text}
 +    box.style.opacity=gap>=320&&t>14?'0':'1'
-+    if(gap<320&&!inside){
++    if(gap<320&&gap>0){
 +      const p=this.pin.clone().project(this.app.game.camera)
 +      const mark=this.get('.target')
 +      mark.hidden=false
@@ -1073,8 +1069,20 @@ index 0000000..48a5a3b
 +      mark.firstElementChild.textContent=Math.ceil(gap)+' m'
 +    }else this.get('.target').hidden=true
 +  }
++  // Check every physics step, independent of the lane and call state.
++  arrive(){
++    const s=this.app.state
++    if(s.wrecked||s.d<stop)return false
++    s.d=stop
++    s.autopilot=false
++    s.vel=s.lat=s.sideVel=s.rot=s.throttle=0
++    s.brake=s.brakeLight=1
++    s.rpm=985
++    s.gear=1
++    this.end(true)
++    return true
++  }
 +  reset(){
-+    this.parked=0
 +    this.el.hidden=false
 +    this.phase('opening')
 +  }
