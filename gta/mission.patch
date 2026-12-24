@@ -881,10 +881,10 @@ index 87fd9de..ac7600e 100644
        footer=hints(['back','Back','Esc'])
 diff --git a/src/mission.css b/src/mission.css
 new file mode 100644
-index 0000000..007e103
+index 0000000..c7cf572
 --- /dev/null
 +++ b/src/mission.css
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,100 @@
 +#story{position:fixed;inset:0;z-index:7;pointer-events:none;--pink:#ff68ac;font-family:system-ui,sans-serif;color:white}
 +#story .ring{position:absolute;inset:0;display:grid;align-items:end;justify-items:center;background:linear-gradient(transparent,#08081966);transition:opacity .38s;opacity:0}
 +#story .handset{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -933,7 +933,6 @@ index 0000000..007e103
 +#story[data-phase=complete] .outcome{background:linear-gradient(#0a142688,#792750a8,#11091fec)}
 +#story:is([data-phase=failed],[data-phase=complete]) .outcome{display:flex}
 +#story h1{font:italic 1000 clamp(30px,8.6vw,92px)/1 system-ui;text-transform:uppercase;letter-spacing:-.065em;margin:2vh 0;text-shadow:0 4px #23071877}
-+#story .outcome small{letter-spacing:.22em;font-size:12px;font-weight:700}
 +#story .outcome p{margin:0 0 6vh}
 +#story #retry{background:#fff;color:#21101a;border-radius:30px;font-weight:750;padding:14px 30px}
 +#story a{color:white;padding:15px;font-size:14px}
@@ -962,7 +961,6 @@ index 0000000..007e103
 +  backdrop-filter:grayscale(1) contrast(1.45) brightness(.88);
 +  animation:appear .32s both;
 +}
-+#story[data-phase=failed] .outcome small{display:none}
 +#story[data-phase=failed] .outcome p{
 +  position:absolute;top:calc(49% + min(8vw,11vh,84px));margin:0;
 +  font-size:clamp(16px,2.5vw,26px);font-weight:650;text-shadow:0 2px 6px #280008
@@ -989,7 +987,7 @@ index 0000000..007e103
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..086631f
+index 0000000..41e3f62
 --- /dev/null
 +++ b/src/mission.js
 @@ -0,0 +1,149 @@
@@ -1026,7 +1024,7 @@ index 0000000..086631f
 +    <div class="call">${phone} Lucy <time>00:00</time></div>
 +    <div class="caption" role="status"></div>
 +    <div class="target"><strong></strong><svg viewBox="0 0 56 40"><path d="M3 3 28 17 53 3 53 19 28 36 3 19Z" fill="currentColor"/></svg></div>
-+    <div class="outcome"><small>01 &nbsp; / &nbsp; PUNTA STELLA</small><h1></h1><p></p><button id="retry">Restart mission</button><a href="?free=1">Free drive</a></div>`
++    <div class="outcome"><h1></h1><p></p><button id="retry">Restart mission</button><a href="?free=1">Free drive</a></div>`
 +    document.body.append(el)
 +    this.get=q=>el.querySelector(q)
 +    this.pin=roadPoint(stop,1.85,1)
@@ -1071,7 +1069,7 @@ index 0000000..086631f
 +    if(this.ended)return
 +    this.phase(win?'complete':'failed')
 +    this.get('h1').textContent=win?'Mission complete':'Mission failed'
-+    this.get('p').textContent=win?'You met the encryption specialist.':'The car was destroyed'
++    this.get('p').textContent=win?'You arrived at the lighthouse.':'The car was destroyed'
 +    this.app.clearInput()
 +    this.app.audio.sleep(true)
 +    if(matchMedia('(pointer:fine)').matches)this.get('#retry').focus({preventScroll:true})
@@ -1143,7 +1141,7 @@ index 0000000..086631f
 +  }
 +}
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..fd67c92 100644
+index 03edda0..d828991 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -38,6 +38,7 @@ function stream(s,start){
@@ -1163,7 +1161,7 @@ index 03edda0..fd67c92 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,122 @@ function moveCar(t,dt){
+@@ -254,6 +255,121 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -1234,11 +1232,11 @@ index 03edda0..fd67c92 100644
 +    // Start the hold on actual contact, independent of the approach cycle.
 +    const holding=s.time<t.pressUntil
 +    const phase=(s.time-s.chase.started)%6
-+    const flank=holding?t.sidePress:following||(second&&phase>=2)
++    const flank=holding?t.sidePress:following||(second&&phase>=.7)
 +    const room=s.l>.45&&s.l<2.65&&!s.traffic.some(a=>
-+      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-19&&a.d<s.d+(a.sign<0?90:17)+s.vel)
++      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-10&&a.d<s.d+(a.sign<0?82:12)+s.vel)
 +    const attacking=s.vel>7&&!s.wrecked&&abs(s.yaw)<.22&&
-+      s.d<(following?lead:t).passAt-max(100,s.vel*4)&&(!lead.passing||!following)
++      s.d<(following?lead:t).passAt-max(100,s.vel*3)&&(!lead.passing||!following)
 +    if(attacking&&room){
 +      const cooling=s.time<t.releaseAt
 +      if(holding){
@@ -1247,11 +1245,10 @@ index 03edda0..fd67c92 100644
 +        lane=flank?s.l-1.66:s.l
 +        speed=flank?max(0,s.vel+clamp((gap-.5)*2,-4,4)):s.vel+clamp((gap-4)*2,.3,2)
 +      }else if(flank){
-+        const closing=following||phase>=2
-+        const swipe=closing&&gap<2&&!cooling
++        const swipe=gap<2&&!cooling
 +        lane=s.l-(swipe?1.12:2.52)
-+        const target=closing&&!cooling?0.2:4.8
-+        speed=max(0,s.vel+clamp((gap-target)*2,-8,13))
++        // Recover laterally between shoves while keeping pace at the door.
++        speed=max(0,s.vel+clamp((gap-.2)*2,-8,13))
 +        if(t.l>s.l-2.1&&gap>4)speed=min(speed,s.vel)
 +      }else{
 +        const push=phase>=.6&&phase<4&&!cooling
@@ -1286,7 +1283,7 @@ index 03edda0..fd67c92 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +397,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +396,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -1303,10 +1300,10 @@ index 03edda0..fd67c92 100644
      for(const other of near){
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..1e5bbae
+index 0000000..202e0a6
 --- /dev/null
 +++ b/tests/chase.test.js
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,80 @@
 +import {vehicleContact} from '../src/contact.js'
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
@@ -1349,7 +1346,7 @@ index 0000000..1e5bbae
 +  s.started=true
 +  startChase(s,23965)
 +  let rear=0,side=0
-+  let approaches=0,distance=0,samples=0
++  let alongside=0,approaches=0,distance=0,samples=0
 +  while(s.d<23965){
 +    // Restore a steady driver line after each physics step.
 +    s.vel=30
@@ -1363,6 +1360,7 @@ index 0000000..1e5bbae
 +        const gap=Math.abs(car.d-s.d)
 +        distance+=gap
 +        samples++
++        if(gap<2)alongside+=1/120
 +        if(gap<2&&!car.beside)approaches++
 +        if(gap<2)car.beside=true
 +        if(gap>4)car.beside=false
@@ -1381,6 +1379,7 @@ index 0000000..1e5bbae
 +    }
 +    assert.ok(!s.wrecked)
 +  }
++  assert.ok(alongside>=28)
 +  assert.ok(approaches>=5&&distance/samples<8)
 +  assert.ok(rear>=2&&side>=2)
 +  assert.ok(s.chase.cars.every(car=>car.wrecked&&car.opponent?.wrecked))
