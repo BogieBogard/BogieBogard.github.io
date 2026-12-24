@@ -1142,7 +1142,7 @@ index 0000000..5a4d43b
 +  }
 +}
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..6ebaf71 100644
+index 03edda0..a078f98 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -38,6 +38,7 @@ function stream(s,start){
@@ -1162,7 +1162,7 @@ index 03edda0..6ebaf71 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,133 @@ function moveCar(t,dt){
+@@ -254,6 +255,134 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -1170,8 +1170,8 @@ index 03edda0..6ebaf71 100644
 +export function startChase(s,stop){
 +  const rng=random(761)
 +  const cars=[.54,.76].map((fraction,i)=>{
-+    const car=createCar(rng,s.d-29-i*10,1)
-+    Object.assign(car,{id:0,variant:i*3,tint:1,speed:max(0,s.vel),pursuer:true,
++    const car=createCar(rng,s.d-26-i*9-min(3,max(0,s.vel)*.1),1)
++    Object.assign(car,{id:0,variant:i*3,tint:1,speed:max(0,s.vel)+max(9,12-s.vel*.1),pursuer:true,
 +      passAt:s.d+(stop-s.d)*fraction,passed:true,l:i?2.35:1.15})
 +    s.traffic.push(car)
 +    return car
@@ -1183,7 +1183,7 @@ index 03edda0..6ebaf71 100644
 +function stagePass(s){
 +  const {cars,rng,stop}=s.chase
 +  const car=cars.find(c=>c.active&&!c.wrecked)
-+  if(!car||s.d<car.passAt||s.vel<5||s.l<.6||car.passing)return
++  if(!car||s.d<car.passAt||s.vel<5||s.l<.6||car.passing||s.d-car.d>18)return
 +  if(!car.opponent?.active||car.opponent.wrecked||car.opponent.d<s.d+45){
 +    // Use the next oncoming car. Fill a sparse stretch beyond draw range.
 +    let distance=min(300,stop-s.d)
@@ -1209,6 +1209,7 @@ index 03edda0..6ebaf71 100644
 +    car.passAt=s.d+gap
 +    return
 +  }
++  if(car===cars[0])cars[1].passAt=max(cars[1].passAt,min(stop-260,s.d+340))
 +  car.passing=true
 +}
 +
@@ -1218,15 +1219,15 @@ index 03edda0..6ebaf71 100644
 +  const following=second&&(!lead.wrecked||lead.d>s.d-10)
 +  const gap=s.d-t.d
 +  let lane=second?2.31:1.18
-+  let speed=max(0,s.vel+clamp((gap-(following?12:6))*1.5,-14,14))
++  let speed=max(0,s.vel+clamp((gap-(following?11:5.7))*1.5,-12,22))
 +  t.pressStep=0
-+  let lean=0,thrust=0
++  let striking=false
 +  if(t.passing){
 +    const other=t.opponent
 +    lane=other.l
 +    // Put the impact about three meters ahead of John, then match his pace.
-+    const closing=clamp((gap+.8)*4,-10,17)
-+    speed=max(0,s.vel+(t.l>-.95?0:closing))
++    const closing=clamp((gap+.8)*3,-10,14)
++    speed=max(0,s.vel+(t.l>-.95&&gap<7?0:closing))
 +    // Even at a crawl the opposing vehicle carries the impact.
 +    other.speed=max(other.speed,40-speed)
 +    if(other.wrecked||!other.active||other.d<t.d-5)t.passing=false
@@ -1234,43 +1235,35 @@ index 03edda0..6ebaf71 100644
 +    // Start the hold on actual contact, independent of the approach cycle.
 +    const holding=s.time<t.pressUntil
 +    const phase=(s.time-s.chase.started)%6
-+    const flank=holding?t.sidePress:following||(second&&phase>=.7)
++    const flank=holding?t.sidePress:second
 +    const room=s.l>.45&&s.l<2.65&&!s.traffic.some(a=>
-+      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-10&&a.d<s.d+(a.sign<0?78:11)+s.vel)
++      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-7&&a.d<s.d+(a.sign<0?72+s.vel:s.vel>36?10+s.vel:12+max(0,s.vel-a.speed)*.8))
 +    const attacking=s.vel>7&&!s.wrecked&&abs(s.yaw)<.22&&
-+      s.d<(following?lead:t).passAt-max(100,s.vel*3)&&(!lead.passing||!following)
++      s.d<(following?lead:t).passAt-max(65,s.vel*2.6)&&(!lead.passing||!following)
 +    if(attacking&&room){
 +      const cooling=s.time<t.releaseAt
 +      if(holding){
 +        t.pressStep=dt
-+        t.sideVel=0
-+        if(flank)lean=.86
-+        else {lane=s.l;thrust=.42}
++        lane=flank?s.l-1.65:s.l
 +        speed=flank?max(0,s.vel+clamp((gap-.5)*2,-4,4)):s.vel+clamp((gap-4)*2,.3,2)
 +      }else if(flank){
-+        const swipe=gap<2&&!cooling
-+        lean=swipe?1.4:0
-+        // Recover laterally between shoves while keeping pace at the door.
-+        speed=max(0,s.vel+clamp((gap-.2)*3.5,-8,17))
-+        if(t.l>s.l-2.1&&gap>4)speed=min(speed,s.vel)
++        // Open a run-up across the lane. Commit only once level with John.
++        const wide=max(-2.65,s.l-3.65)
++        if(!cooling&&abs(gap)<1.7&&t.l<wide+.35)t.committed=true
++        striking=t.committed&&!cooling&&abs(gap)<2.8
++        lane=striking?s.l-.65:wide
++        speed=max(0,s.vel+clamp((gap-.2)*3.3,-8,min(18,sqrt(29*max(0,gap-.2)))))
++        if(t.l>s.l-2.1&&gap>4&&gap<14)speed=min(speed,s.vel)
 +      }else{
++        // Vary the line and fall back far enough to build closing speed.
++        lane=s.l+.32*sin(t.phase+s.time*1.15)
 +        const push=phase>=.6&&phase<4&&!cooling
-+        thrust=push?1:0
-+        lane=s.l
-+      }
-+      // Ease the target offsets through contact and recovery while leaving
-+      // emergency traffic avoidance and the final passes responsive.
-+      t.lean=damp(t.lean??0,lean,3.6,dt)
-+      t.thrust=damp(t.thrust??0,thrust,4,dt)
-+      if(flank)lane=s.l-2.52+t.lean
-+      else if(!holding){
-+        const spacing=5.5-3.65*t.thrust
-+        speed=max(0,s.vel+clamp((gap-spacing)*1.8,-6,gap<6?4.8:14))
++        speed=max(0,s.vel+clamp((gap-(push ? .6 : 7.3))*1.65,-4,gap<8?6.4:14))
 +      }
 +    }
-+    else t.lean=t.thrust=0
++    if(!striking)t.committed=false
 +    // Keep lateral clearance while withdrawing from a side swipe.
-+    if(gap<(following?11:5)&&t.l<s.l-1.45&&lane>s.l-1){
++    if(!striking&&gap<(following?11:5)&&t.l<s.l-1.45&&lane>s.l-1){
 +      lane=max(-2.8,s.l-2.5)
 +      speed=max(0,s.vel-10)
 +    }
@@ -1283,10 +1276,18 @@ index 03edda0..6ebaf71 100644
 +      if(ahead>0&&abs(car.l-t.l)<2.25)speed=min(speed,max(0,car.speed+(ahead-8)*1.5))
 +    }
 +  }
-+  const lateral=clamp((lane-t.l)*4,-4.5,4.5)
-+  t.brake=Number(speed<t.speed-.04)
++  // Steering and throttle retain momentum across changes of intent.
++  const desired=clamp((lane-t.l)*(striking?3:2.6),-4.5,4.5)
++  const lateral=damp(t.crossSpeed??0,desired,striking?5:7,dt)
++  t.crossSpeed=lateral
++  const prev=t.speed
++  speed=prev+clamp((speed-prev)*(1-Math.exp(-8*dt)),-22*dt,14*dt)
++  t.brake=damp(t.brake,speed<prev-dt?1:0,6,dt)
 +  t.speed=speed
-+  t.yaw=atan2(lateral,max(speed,8))
++  t.sideVel=damp(t.sideVel,0,10,dt)
++  const yaw=atan2(lateral,max(speed,8))
++  t.steer=damp(t.steer,clamp((yaw-t.yaw)*8,-.32,.32),7,dt)
++  t.yaw=yaw
 +  t.rot=curve(t.d)*speed
 +  t.l+=lateral*dt
 +  t.d+=speed*dt
@@ -1296,7 +1297,7 @@ index 03edda0..6ebaf71 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +408,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +409,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -1313,10 +1314,10 @@ index 03edda0..6ebaf71 100644
      for(const other of near){
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..a5164b4
+index 0000000..2779441
 --- /dev/null
 +++ b/tests/chase.test.js
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,93 @@
 +import {vehicleContact} from '../src/contact.js'
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
@@ -1335,7 +1336,14 @@ index 0000000..a5164b4
 +    while(s.d<23965){
 +      s.time+=1/120
 +      s.d+=speed/120
++      const previous=s.chase.cars.map(c=>[c.speed,c.crossSpeed??0])
 +      s.updateTraffic(1/120)
++      for(const [i,car] of s.chase.cars.entries()){
++        if(car.wrecked||car.delay>0)continue
++        const [speed,lateral]=previous[i]
++        assert.ok(Math.abs(car.crossSpeed-lateral)<.53)
++        if(car.delay===0)assert.ok(Math.abs(car.speed-speed)<.19)
++      }
 +      for(const car of s.chase.cars){
 +        if(!car.wrecked||hits.has(car))continue
 +        assert.equal(car.opponent?.sign,-1)
@@ -1357,8 +1365,9 @@ index 0000000..a5164b4
 +  const s=new Drive()
 +  s.reset(21000,'drive')
 +  s.started=true
++  s.vel=30
 +  startChase(s,23965)
-+  let rear=0,side=0
++  let rear=0,side=0,swipes=0,bumps=0
 +  let alongside=0,approaches=0,distance=0,samples=0
 +  while(s.d<23965){
 +    // Restore a steady driver line after each physics step.
@@ -1378,8 +1387,12 @@ index 0000000..a5164b4
 +        if(gap<2)car.beside=true
 +        if(gap>4)car.beside=false
 +      }
++      const closing=car.speed-s.vel
++      const crossing=car.crossSpeed
 +      if(vehicleContact(s,car)&&s.time<car.pressUntil){
 +        if(car.pressUntil!==car.measuredUntil){
++          if(car.sidePress&&crossing>3)swipes++
++          if(!car.sidePress&&closing>5)bumps++
 +          car.measuredUntil=car.pressUntil
 +          car.contacts=0
 +        }
@@ -1392,6 +1405,7 @@ index 0000000..a5164b4
 +    }
 +    assert.ok(!s.wrecked)
 +  }
++  assert.ok(swipes>=3&&bumps>=3)
 +  assert.ok(alongside>=33)
 +  assert.ok(approaches>=5&&distance/samples<8)
 +  assert.ok(rear>=2&&side>=2)
