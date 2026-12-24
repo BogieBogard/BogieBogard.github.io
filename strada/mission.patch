@@ -522,18 +522,19 @@ index 0000000..bbbe835
 +  #hud #touch .touchShift { bottom:calc(var(--safeB) + 2.7 * var(--u)) }
 +}
 diff --git a/src/main.js b/src/main.js
-index b1a57d1..83324ca 100644
+index b1a57d1..8492cbc 100644
 --- a/src/main.js
 +++ b/src/main.js
-@@ -20,6 +20,7 @@ import {Menu} from './menu.js'
+@@ -20,6 +20,8 @@ import {Menu} from './menu.js'
  import {Duo} from './duo.js'
  import {AudioDirector,tracks} from './audio.js'
  
 +import {Mission} from './mission.js'
++const missionFailAt=wreckDuration-.45
  const params=new URLSearchParams(location.search)
  const staging=params.get('test')==='1'
  const canvas=document.getElementById('world')
-@@ -95,15 +96,15 @@ export class Strada {
+@@ -95,15 +97,13 @@ export class Strada {
      if(this.prefs.car)await this.select(this.prefs.car)
      else this.applyDesign()
      this.applyPrefs()
@@ -543,16 +544,17 @@ index b1a57d1..83324ca 100644
      report(.55,'Preparing the light')
      await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
 -    report(.97,'Ready at Lago di Sera')
-+    report(.97,this.mission?'Ready at Costa d’Oro':'Ready to drive')
-     game.draw(this.state,0,null,true)
-     this.samples=1;this.dirty=false
-     this.hud.update(this.state,performance.now(),0)
+-    game.draw(this.state,0,null,true)
+-    this.samples=1;this.dirty=false
+-    this.hud.update(this.state,performance.now(),0)
 -    report(1,'Ready at Lago di Sera')
++    report(.97,this.mission?'Ready at Costa d’Oro':'Ready to drive')
++    this.drawStart()
 +    report(1,'Ready to drive')
      this.hud.root.hidden=staging&&!params.has('hud')
      if(staging)loader.hidden=true
      else{
-@@ -117,7 +118,7 @@ export class Strada {
+@@ -117,7 +117,7 @@ export class Strada {
        if(staging)this.installStudio()
      }
      if(!staging)requestAnimationFrame(this.frame)
@@ -561,7 +563,7 @@ index b1a57d1..83324ca 100644
      addEventListener('pagehide',checkpoint)
      addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
      document.addEventListener('fullscreenchange',()=>{
-@@ -125,8 +126,8 @@ export class Strada {
+@@ -125,8 +125,8 @@ export class Strada {
      })
      document.addEventListener('visibilitychange',()=>{
        if(document.hidden)checkpoint()
@@ -572,9 +574,15 @@ index b1a57d1..83324ca 100644
        this.last=0
        this.clearInput()
        this.invalidate()
-@@ -173,6 +174,15 @@ export class Strada {
+@@ -172,7 +172,21 @@ export class Strada {
+   invalidate(){this.dirty=true}
    clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.last=0;this.resetStats()}
    resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
++  drawStart(){
++    this.game.draw(this.state,0,null,true)
++    this.samples=1;this.dirty=false
++    this.hud.update(this.state,performance.now(),0)
++  }
    restart(distance=0,mode=this.state.mode){
 +    if(this.mission){
 +      if(!arguments.length||distance===20000&&mode==='drive'){
@@ -588,7 +596,21 @@ index b1a57d1..83324ca 100644
      this.state.difficulty=this.prefs.difficulty
      this.state.reset(distance,mode)
      this.journey.begin(this.state)
-@@ -297,7 +307,7 @@ export class Strada {
+@@ -190,6 +204,13 @@ export class Strada {
+     this.audio.bird=3
+     this.menu.close()
+     this.applyPrefs()
++    if(this.mission){
++      // The opening phase locks the normal render loop. Replace the frozen
++      // wreck frame before starting the same call delay as a fresh load.
++      this.still=true
++      this.quality()
++      this.drawStart()
++    }
+   }
+   async select(id){
+     if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
+@@ -297,7 +318,7 @@ export class Strada {
      }
    }
    action(name){
@@ -597,7 +619,7 @@ index b1a57d1..83324ca 100644
      const s=this.state,p=this.prefs
      if(name==='pause'||name==='photo'){
        this.audio.cue('confirm')
-@@ -358,6 +368,7 @@ export class Strada {
+@@ -358,6 +379,7 @@ export class Strada {
      if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
      if(type==='pilot')this.audio.cue(data?'confirm':'back')
      if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
@@ -605,7 +627,7 @@ index b1a57d1..83324ca 100644
      if(type==='finish'){
        if(s.pair){this.menu.show('duoFinish');return}
        if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
-@@ -400,10 +411,12 @@ export class Strada {
+@@ -400,10 +422,12 @@ export class Strada {
      const s=this.state,g=this.game
      const seconds=this.last?(now-this.last)*.001:0
      this.last=now
@@ -619,13 +641,13 @@ index b1a57d1..83324ca 100644
        !input.brake&&!input.hand&&!input.throttle&&!input.turn
      const still=!!this.menu.page||parked||this.duo.locked
      if(this.still!==still){
-@@ -420,11 +433,15 @@ export class Strada {
+@@ -420,11 +444,15 @@ export class Strada {
          if(this.step<budget)break
          this.step-=budget
          s.tick(input)
 +        if(this.mission&&s.wrecked){
 +          this.mission.crash()
-+          if(s.wreckTime>=wreckDuration)break
++          if(s.wreckTime>=missionFailAt)break
 +        }
          this.input.feedback.sample(s,TICK)
          if(s.racing)this.trial.tick(s)
@@ -637,12 +659,12 @@ index b1a57d1..83324ca 100644
        this.input.feedback.flush(now)
        if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
        const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
-@@ -454,11 +471,18 @@ export class Strada {
+@@ -454,11 +482,18 @@ export class Strada {
      const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
      try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
      finally{if(measure)this.workTimer.end()}
-+    // Let the incident camera render its final pose before freezing the scene.
-+    if(this.mission&&s.wrecked&&s.wreckTime>=wreckDuration)this.mission.end(false)
++    // Freeze during the last half-second of the incident camera sweep.
++    if(this.mission&&s.wrecked&&s.wreckTime>=missionFailAt)this.mission.end(false)
    }
  }
  
@@ -763,7 +785,7 @@ index 0000000..3a22732
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..89e6b65
+index 0000000..c33962c
 --- /dev/null
 +++ b/src/mission.js
 @@ -0,0 +1,137 @@
@@ -896,7 +918,7 @@ index 0000000..89e6b65
 +  reset(){
 +    this.parked=0
 +    this.el.hidden=false
-+    this.phase('ringing')
++    this.phase('opening')
 +  }
 +  dispose(){
 +    this.app.hud.root.style.visibility=""
