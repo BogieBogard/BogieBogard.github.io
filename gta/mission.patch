@@ -987,10 +987,10 @@ index 0000000..c7cf572
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..41e3f62
+index 0000000..5a4d43b
 --- /dev/null
 +++ b/src/mission.js
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,150 @@
 +import {startChase} from './traffic.js'
 +import {roadPoint} from './route.js'
 +import './driving.css'
@@ -1101,10 +1101,11 @@ index 0000000..41e3f62
 +    }
 +    if(this.mode!=='objective')return
 +    const gap=stop-s.d
-+    if(!s.chase&&t>=4&&gap>320)startChase(s,stop)
++    const chaseTime=t-7
++    if(!s.chase&&chaseTime>=0&&gap>320)startChase(s,stop)
 +    const objectiveTime=s.chase?t-7:t
-+    const text=s.chase&&t<7.5?'<b>John</b> Two cars in the mirror.':
-+      s.chase&&t<11?'<b>John</b> They’re after the drive.':
++    const text=s.chase&&chaseTime<3.5?'<b>John</b> Two cars in the mirror.':
++      s.chase&&chaseTime<7?'<b>John</b> They’re after the drive.':
 +      gap<320?'Drive to <b>Punta Stella.</b>':objectiveTime<15?'Meet the <b>encryption specialist.</b>':''
 +    if(this.line!==text){box.innerHTML=text;this.line=text;box.hidden=!text}
 +    box.style.opacity=gap>=320&&objectiveTime>14?'0':'1'
@@ -1141,7 +1142,7 @@ index 0000000..41e3f62
 +  }
 +}
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..d828991 100644
+index 03edda0..6ebaf71 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -38,6 +38,7 @@ function stream(s,start){
@@ -1161,7 +1162,7 @@ index 03edda0..d828991 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,121 @@ function moveCar(t,dt){
+@@ -254,6 +255,133 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -1219,6 +1220,7 @@ index 03edda0..d828991 100644
 +  let lane=second?2.31:1.18
 +  let speed=max(0,s.vel+clamp((gap-(following?12:6))*1.5,-14,14))
 +  t.pressStep=0
++  let lean=0,thrust=0
 +  if(t.passing){
 +    const other=t.opponent
 +    lane=other.l
@@ -1234,7 +1236,7 @@ index 03edda0..d828991 100644
 +    const phase=(s.time-s.chase.started)%6
 +    const flank=holding?t.sidePress:following||(second&&phase>=.7)
 +    const room=s.l>.45&&s.l<2.65&&!s.traffic.some(a=>
-+      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-10&&a.d<s.d+(a.sign<0?82:12)+s.vel)
++      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-10&&a.d<s.d+(a.sign<0?78:11)+s.vel)
 +    const attacking=s.vel>7&&!s.wrecked&&abs(s.yaw)<.22&&
 +      s.d<(following?lead:t).passAt-max(100,s.vel*3)&&(!lead.passing||!following)
 +    if(attacking&&room){
@@ -1242,20 +1244,31 @@ index 03edda0..d828991 100644
 +      if(holding){
 +        t.pressStep=dt
 +        t.sideVel=0
-+        lane=flank?s.l-1.66:s.l
++        if(flank)lean=.86
++        else {lane=s.l;thrust=.42}
 +        speed=flank?max(0,s.vel+clamp((gap-.5)*2,-4,4)):s.vel+clamp((gap-4)*2,.3,2)
 +      }else if(flank){
 +        const swipe=gap<2&&!cooling
-+        lane=s.l-(swipe?1.12:2.52)
++        lean=swipe?1.4:0
 +        // Recover laterally between shoves while keeping pace at the door.
-+        speed=max(0,s.vel+clamp((gap-.2)*2,-8,13))
++        speed=max(0,s.vel+clamp((gap-.2)*3.5,-8,17))
 +        if(t.l>s.l-2.1&&gap>4)speed=min(speed,s.vel)
 +      }else{
 +        const push=phase>=.6&&phase<4&&!cooling
++        thrust=push?1:0
 +        lane=s.l
-+        speed=max(0,s.vel+clamp((gap-(push?1.85:5.5))*1.8,-6,gap<6?4.8:14))
++      }
++      // Ease the target offsets through contact and recovery while leaving
++      // emergency traffic avoidance and the final passes responsive.
++      t.lean=damp(t.lean??0,lean,3.6,dt)
++      t.thrust=damp(t.thrust??0,thrust,4,dt)
++      if(flank)lane=s.l-2.52+t.lean
++      else if(!holding){
++        const spacing=5.5-3.65*t.thrust
++        speed=max(0,s.vel+clamp((gap-spacing)*1.8,-6,gap<6?4.8:14))
 +      }
 +    }
++    else t.lean=t.thrust=0
 +    // Keep lateral clearance while withdrawing from a side swipe.
 +    if(gap<(following?11:5)&&t.l<s.l-1.45&&lane>s.l-1){
 +      lane=max(-2.8,s.l-2.5)
@@ -1283,7 +1296,7 @@ index 03edda0..d828991 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +396,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +408,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -1300,7 +1313,7 @@ index 03edda0..d828991 100644
      for(const other of near){
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..202e0a6
+index 0000000..a5164b4
 --- /dev/null
 +++ b/tests/chase.test.js
 @@ -0,0 +1,80 @@
@@ -1379,7 +1392,7 @@ index 0000000..202e0a6
 +    }
 +    assert.ok(!s.wrecked)
 +  }
-+  assert.ok(alongside>=28)
++  assert.ok(alongside>=33)
 +  assert.ok(approaches>=5&&distance/samples<8)
 +  assert.ok(rear>=2&&side>=2)
 +  assert.ok(s.chase.cars.every(car=>car.wrecked&&car.opponent?.wrecked))
