@@ -548,7 +548,7 @@ index 219e86c..5fe9cb5 100644
      if(damage>=rupture||w.fatigue>=1||w.treadHeat>=1){
        ruptureWheel(s,w,i,w.treadHeat>=1?'lock':w.fatigue>=1?'puncture':w.abrasion>.34?'rail':'impact',speed,load)
 diff --git a/src/contact.js b/src/contact.js
-index b3dcd67..c9e35ff 100644
+index b3dcd67..cd22a81 100644
 --- a/src/contact.js
 +++ b/src/contact.js
 @@ -81,7 +81,14 @@ function local(a,x,y,nx,ny){
@@ -566,14 +566,33 @@ index b3dcd67..c9e35ff 100644
    if(dv<=1.35)return
    const [x,,z]=point,edge=lineup[id].edge
    const corner=smooth(.29,.91,abs(x)/edge)
-@@ -258,7 +265,10 @@ export function vehicleContact(player,traffic,isPlayer=true){
+@@ -158,7 +165,10 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
+   const crossA=x*ny-y*nx,crossB=bx*ny-by*nx
+   const kN=im+crossA*crossA*a.ii+crossB*crossB*ib
+   const e=(b ? .168:.21)*smooth(.34,2.52,closing)*(1-.69*smooth(4,23,closing))
+-  const targetN=(1+e)*closing
++  // The chase controller restores speed each step. Limit sustained thrust
++  // so a shove doesn't apply the initial collision impulse every frame.
++  const pressing=a.isPlayer&&b?.s.pressStep&&!b.s.wrecked&&closing<6
++  const targetN=pressing?min(closing,3*b.s.pressStep):(1+e)*closing
+   const alongA=x*nx+y*ny,alongB=bx*nx+by*ny
+   const kT=im+alongA*alongA*a.ii+alongB*alongB*ib
+   const kNT=crossA*alongA*a.ii+crossB*alongB*ib
+@@ -258,7 +268,17 @@ export function vehicleContact(player,traffic,isPlayer=true){
    if(abs(player.d-traffic.d)>5.49||abs(player.l-traffic.l)>5.07)return
    const a=proxy(player,isPlayer),b=proxy(traffic,false)
    const hit=faceContact(a,b)
 -  if(hit)solve(a,b,hit,0)
 +  if(hit){
 +    solve(a,b,hit,0)
-+    if(isPlayer&&traffic.pursuer)traffic.releaseAt=player.time+2
++    if(isPlayer&&traffic.pursuer&&!traffic.passing&&!traffic.wrecked){
++      if(!(player.time<traffic.releaseAt)){
++        traffic.sidePress=abs(player.d-traffic.d)<3
++        traffic.pressUntil=player.time+3
++        traffic.releaseAt=traffic.pressUntil+1.5
++      }
++    }
++    return true
 +  }
  }
  
@@ -1124,7 +1143,7 @@ index 0000000..086631f
 +  }
 +}
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..40e5910 100644
+index 03edda0..56ded08 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -38,6 +38,7 @@ function stream(s,start){
@@ -1144,7 +1163,7 @@ index 03edda0..40e5910 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,116 @@ function moveCar(t,dt){
+@@ -254,6 +255,122 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -1201,6 +1220,7 @@ index 03edda0..40e5910 100644
 +  const gap=s.d-t.d
 +  let lane=second?2.31:1.18
 +  let speed=max(0,s.vel+clamp((gap-(following?20:10))*1.5,-14,14))
++  t.pressStep=0
 +  if(t.passing){
 +    const other=t.opponent
 +    lane=other.l
@@ -1211,17 +1231,22 @@ index 03edda0..40e5910 100644
 +    other.speed=max(other.speed,40-speed)
 +    if(other.wrecked||!other.active||other.d<t.d-5)t.passing=false
 +  }else{
-+    // Take turns. The inside car taps the bumper while its partner
-+    // runs wide, draws level, brushes the door and drops back.
++    // Start the hold on actual contact, independent of the approach cycle.
++    const holding=s.time<t.pressUntil
 +    const phase=(s.time-s.chase.started)%9
-+    const flank=following||(second&&phase>=4)
++    const flank=holding?t.sidePress:following||(second&&phase>=4)
 +    const room=s.l>.45&&s.l<2.65&&!s.traffic.some(a=>
 +      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-35&&a.d<s.d+(a.sign<0?110:25)+s.vel)
 +    const attacking=s.vel>7&&!s.wrecked&&abs(s.yaw)<.22&&
 +      s.d<(following?lead:t).passAt-max(100,s.vel*6.5)&&(!lead.passing||lead.wrecked)
 +    if(attacking&&room){
 +      const cooling=s.time<t.releaseAt
-+      if(flank){
++      if(holding){
++        t.pressStep=dt
++        t.sideVel=0
++        lane=flank?s.l-1.66:s.l
++        speed=flank?max(0,s.vel+clamp((gap-.5)*2,-4,4)):s.vel+clamp((gap-4)*2,.3,2)
++      }else if(flank){
 +        const closing=phase>=3.5&&phase<7.8
 +        const swipe=phase>=6.3&&closing&&gap<2&&!cooling
 +        lane=s.l-(swipe?1.12:2.52)
@@ -1229,9 +1254,9 @@ index 03edda0..40e5910 100644
 +        speed=max(0,s.vel+clamp((gap-target)*2,-8,9))
 +        if(t.l>s.l-2.1&&gap>4)speed=min(speed,s.vel)
 +      }else{
-+        const tap=phase>=.6&&phase<4&&!cooling
++        const push=phase>=.6&&phase<4&&!cooling
 +        lane=s.l
-+        speed=max(0,s.vel+clamp((gap-(tap?1.85:8))*1.8,-6,gap<6?4.8:14))
++        speed=max(0,s.vel+clamp((gap-(push?1.85:8))*1.8,-6,gap<6?4.8:14))
 +      }
 +    }
 +    // Keep lateral clearance while withdrawing from a side swipe.
@@ -1261,7 +1286,7 @@ index 03edda0..40e5910 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +391,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +397,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -1278,10 +1303,10 @@ index 03edda0..40e5910 100644
      for(const other of near){
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..5b34d44
+index 0000000..d2bf50e
 --- /dev/null
 +++ b/tests/chase.test.js
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,68 @@
 +import {vehicleContact} from '../src/contact.js'
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
@@ -1333,11 +1358,16 @@ index 0000000..5b34d44
 +    s.time+=1/120
 +    s.updateTraffic(1/120)
 +    for(const car of s.chase.cars){
-+      const ready=!(car.releaseAt>s.time)
-+      vehicleContact(s,car)
-+      if(ready&&car.releaseAt>s.time){
-+        if(s.d-car.d>3)rear++
-+        else side++
++      if(vehicleContact(s,car)&&s.time<car.pressUntil){
++        if(car.pressUntil!==car.measuredUntil){
++          car.measuredUntil=car.pressUntil
++          car.contacts=0
++        }
++        // Count only holds with at least 2.5 seconds of actual contact.
++        if(++car.contacts===300){
++          if(car.sidePress)side++
++          else rear++
++        }
 +      }
 +    }
 +    assert.ok(!s.wrecked)
