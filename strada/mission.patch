@@ -1,0 +1,379 @@
+diff --git a/index.html b/index.html
+index a89119f..4f00b00 100644
+--- a/index.html
++++ b/index.html
+@@ -1,6 +1,7 @@
+ <!DOCTYPE html>
+ <html lang="en">
+ <head>
++  <meta name="robots" content="noindex"><link rel="license" href="./LICENSE">
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+   <meta name="theme-color" content="#131818">
+diff --git a/src/driving.css b/src/driving.css
+new file mode 100644
+index 0000000..bbbe835
+--- /dev/null
++++ b/src/driving.css
+@@ -0,0 +1,38 @@
++/* Keep race timing, repair prompts, rear view and pause available. */
++#hud .objectiveTitle, #hud .nextLeg, #hud .navigator, #hud .instruments,
++#hud .quick [data-do="camera"], #hud .quick #sound,
++#hud::before { display:none }
++@media (pointer:coarse) {
++  #hud[data-size] {
++    --room: calc(100vw - var(--safeL) - var(--safeR) - 22px);
++    --size: 1;
++    --u: min(calc(var(--room) / 6.1), calc(20vh * var(--size)), calc(108px * var(--size)));
++    --opacity:.77;
++  }
++  #hud[data-size="0"] { --size:.85 }
++  #hud[data-size="2"] { --size:1.12 }
++  #hud[data-contrast="0"] { --opacity:.56 }
++  #hud[data-contrast="2"] { --opacity:.94 }
++  #hud #touch .touchDrive, #hud #touch .touchSteer { gap:6px }
++  #hud #touch [data-hold="hand"] svg,
++  #hud #touch :is([data-hold="left"],[data-hold="right"]) svg {
++    width:55%;height:55%;
++  }
++  #hud #touch .touchShift { bottom:calc(var(--safeB) + 1.85 * var(--u)) }
++  #hud .quick button { width:44px;height:44px }
++}
++@media (pointer:coarse) and (max-width:645px) {
++  /* Stack handbrake over brake. The pedal column mirrors for lefties. */
++  #hud[data-size] {
++    --u:min(calc(var(--room) / 5.1),calc(17vw * var(--size)),calc(20vh * var(--size)),96px);
++  }
++  #hud #touch .handSlide { width:calc(2.78 * var(--u));height:calc(1.48 * var(--u)) }
++  #hud #touch button[data-hold="brake"] { width:calc(1.14 * var(--u));height:calc(1.43 * var(--u)) }
++  #hud #touch button[data-hold="throttle"] { width:calc(1.12 * var(--u));height:calc(1.94 * var(--u)) }
++  #hud #touch button[data-hold="hand"] {
++    position:absolute;left:calc(.07 * var(--u));bottom:calc(1.43 * var(--u) + 7px);
++    width:var(--u);height:var(--u);
++  }
++  #hud.leftPedals #touch button[data-hold="hand"] { left:auto;right:calc(.07 * var(--u)) }
++  #hud #touch .touchShift { bottom:calc(var(--safeB) + 2.7 * var(--u)) }
++}
+diff --git a/src/main.js b/src/main.js
+index b1a57d1..45679f8 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -20,6 +20,7 @@ import {Menu} from './menu.js'
+ import {Duo} from './duo.js'
+ import {AudioDirector,tracks} from './audio.js'
+ 
++import {Mission} from './mission.js'
+ const params=new URLSearchParams(location.search)
+ const staging=params.get('test')==='1'
+ const canvas=document.getElementById('world')
+@@ -95,15 +96,15 @@ export class Strada {
+     if(this.prefs.car)await this.select(this.prefs.car)
+     else this.applyDesign()
+     this.applyPrefs()
+-    this.state.reset()
++    this.state.reset(this.mission?20000:0)
+     this.journey.begin(this.state)
+     report(.55,'Preparing the light')
+     await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
+-    report(.97,'Ready at Lago di Sera')
++    report(.97,this.mission?'Ready at Costa d’Oro':'Ready to drive')
+     game.draw(this.state,0,null,true)
+     this.samples=1;this.dirty=false
+     this.hud.update(this.state,performance.now(),0)
+-    report(1,'Ready at Lago di Sera')
++    report(1,'Ready to drive')
+     this.hud.root.hidden=staging&&!params.has('hud')
+     if(staging)loader.hidden=true
+     else{
+@@ -117,7 +118,7 @@ export class Strada {
+       if(staging)this.installStudio()
+     }
+     if(!staging)requestAnimationFrame(this.frame)
+-    const checkpoint=()=>this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
++    const checkpoint=()=>this.mission?undefined:this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
+     addEventListener('pagehide',checkpoint)
+     addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
+     document.addEventListener('fullscreenchange',()=>{
+@@ -125,8 +126,8 @@ export class Strada {
+     })
+     document.addEventListener('visibilitychange',()=>{
+       if(document.hidden)checkpoint()
+-      if(document.hidden&&this.state.started&&!this.menu.page&&!staging)this.menu.show('pause')
+-      this.audio.sleep(document.hidden)
++      if(!this.mission?.locked&&document.hidden&&this.state.started&&!this.menu.page&&!staging)this.menu.show('pause')
++      this.audio.sleep(document.hidden||!!this.mission?.ended)
+       this.last=0
+       this.clearInput()
+       this.invalidate()
+@@ -173,6 +174,15 @@ export class Strada {
+   clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.last=0;this.resetStats()}
+   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
+   restart(distance=0,mode=this.state.mode){
++    if(this.mission){
++      if(!arguments.length||distance===20000&&mode==='drive'){
++        distance=20000
++        this.mission.reset()
++      }else{
++        this.mission.dispose()
++        this.mission=null
++      }
++    }
+     this.state.difficulty=this.prefs.difficulty
+     this.state.reset(distance,mode)
+     this.journey.begin(this.state)
+@@ -297,7 +307,7 @@ export class Strada {
+     }
+   }
+   action(name){
+-    if(!this.ready||this.menu.page)return
++    if(!this.ready||this.menu.page||this.mission?.locked)return
+     const s=this.state,p=this.prefs
+     if(name==='pause'||name==='photo'){
+       this.audio.cue('confirm')
+@@ -358,6 +368,7 @@ export class Strada {
+     if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
+     if(type==='pilot')this.audio.cue(data?'confirm':'back')
+     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
++    if(type==='finish'&&this.mission){this.mission.end(false);return}
+     if(type==='finish'){
+       if(s.pair){this.menu.show('duoFinish');return}
+       if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
+@@ -400,6 +411,8 @@ export class Strada {
+     const s=this.state,g=this.game
+     const seconds=this.last?(now-this.last)*.001:0
+     this.last=now
++    this.mission?.tick(seconds)
++    if(this.mission?.locked)return
+     const input=this.input.read()
+     if(s.pair)this.duo.tickGate()
+     if(g.look.update(input,seconds,!!this.menu.page,this.reducedMotion.matches))this.invalidate()
+@@ -420,11 +433,12 @@ export class Strada {
+         if(this.step<budget)break
+         this.step-=budget
+         s.tick(input)
++        if(this.mission&&(s.wrecked||s.finished)){this.mission.end(false);return}
+         this.input.feedback.sample(s,TICK)
+         if(s.racing)this.trial.tick(s)
+         if(s.wrecked&&s.wreckTime>wreckDuration)s.recover()
+       }
+-      this.journey.checkpoint(s)
++      if(!this.mission)this.journey.checkpoint(s)
+       this.input.feedback.flush(now)
+       if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
+       const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
+@@ -459,6 +473,11 @@ export class Strada {
+ 
+ async function start(){
+   const release=showPlates(loader)
+-  try{const app=new Strada();await app.prepare()}finally{release()}
++  try{
++    const app=new Strada()
++    if(!staging&&!params.has('free'))app.mission=new Mission(app)
++    await app.prepare()
++  }catch(error){document.getElementById('story')?.remove();throw error}
++  finally{release()}
+ }
+ export function launch(){return start().catch(fatal)}
+diff --git a/src/mission.css b/src/mission.css
+new file mode 100644
+index 0000000..23e96a3
+--- /dev/null
++++ b/src/mission.css
+@@ -0,0 +1,67 @@
++#story{position:fixed;inset:0;z-index:7;pointer-events:none;--pink:#ff68ac;font-family:system-ui,sans-serif;color:white}
++#story .ring{position:absolute;inset:0;display:grid;align-items:end;justify-items:center;background:linear-gradient(transparent,#08081966);transition:opacity .38s;opacity:0}
++#story .handset{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
++ width:min(86vw,342px);height:min(78dvh,606px);border:3px solid #b7aab3;border-bottom:0;border-radius:48px 48px 0 0;
++ box-shadow:0 0 0 3px #161320,inset 0 0 0 6px #090912,0 0 75px #0a051c80;
++ background:radial-gradient(ellipse at 100% 12%,#ffa66382,transparent 50%),radial-gradient(ellipse at 4% 62%,#ce346468,transparent 60%),linear-gradient(155deg,#592348,#291437 56%,#100e20);
++ transform:translateY(108%);transition:transform .48s cubic-bezier(.2,.85,.22,1)}
++#story[data-phase=ringing] .ring{opacity:1;pointer-events:auto;animation:appear .4s both}
++#story[data-phase=ringing] .handset{transform:none;animation:lift .72s cubic-bezier(.17,.85,.21,1) both}
++#story .lens{position:absolute;top:4%;background:#08070e;border-radius:30px;width:27%;height:4.5%}
++#story .portrait{display:grid;place-items:center;font:italic 500 min(10vh,75px) Georgia;aspect-ratio:1;width:min(15vh,110px);background:linear-gradient(145deg,#ffe1aa,#f56e88 65%,#b23572);border-radius:50%;margin:3% 0 min(4vh,30px);box-shadow:inset 0 1px 2px #fff7}
++#story[data-phase=ringing] .portrait{animation:pulse 2s infinite}
++#story .handset strong{font-size:clamp(31px,6vh,46px);letter-spacing:-.04em;font-weight:550}
++#story small{color:#ffedf6cf;font-size:16px}
++#story .choices{display:flex;justify-content:space-between;width:73%;margin-top:min(12vh,92px)}
++#story .choices button{font-size:14px;font-weight:500}
++#story .choices span{display:grid;place-items:center;width:clamp(54px,10vh,72px);aspect-ratio:1;border-radius:50%;margin:auto auto 8px;background:#1bb970;box-shadow:inset 0 1px 2px #fff6,0 6px 15px #13051f45}
++#story #decline span{background:#ef3452}
++#story .choices svg{width:47%}
++#story #decline svg{transform:rotate(135deg)}
++#story[data-phase=callback] .ring{display:block;background:none;opacity:1}
++#story[data-phase=callback] .handset{pointer-events:auto;position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,370px);height:83px;border:1px solid #fff4;border-radius:26px;box-shadow:0 8px 24px #12051455;animation:appear .3s;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;padding:8px 15px 5px 21px}
++#story[data-phase=callback] :is(.lens,.portrait){display:none}
++#story[data-phase=callback] strong{font-size:22px;align-self:end}
++#story[data-phase=callback] small{font-size:13px;align-self:start}
++#story[data-phase=callback] .choices{grid-area:1/2/3/3;margin:0;gap:14px;width:auto}
++#story[data-phase=callback] button{font-size:11px}
++#story[data-phase=callback] span{width:44px;margin-bottom:2px}
++#story .call{display:none;position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));background:#091118bf;padding:10px 16px;border-radius:24px;font-weight:650;gap:9px;align-items:center}
++#story[data-phase=talk] .call{display:flex}
++#story .call svg{width:16px;color:#65efa6}
++#story time{font-size:14px;color:#a7f7ca;font-variant-numeric:tabular-nums}
++#story .caption,#story .target{position:absolute;text-align:center;font-size:clamp(17px,2.4vw,25px);font-weight:750;line-height:1.2;letter-spacing:-.025em;text-shadow:0 2px 3px #000,0 0 8px #000;-webkit-text-stroke:2.7px #100d19;paint-order:stroke fill}
++#story .caption{left:50%;transform:translateX(-50%);width:min(92vw,690px);bottom:9%;text-wrap:balance;animation:appear .25s}
++#story .caption b,#story .target{color:var(--pink);font-weight:900}
++#story[data-phase=talk] b:after{content:': '}
++#story .target{transform:translate(-50%,-100%);font-size:17px}
++#story .target svg{display:block;margin:4px auto;width:44px;filter:drop-shadow(0 2px 3px #38152b);animation:point .8s ease-in-out infinite alternate}
++@media(pointer:coarse){
++ #story .caption{bottom:calc(min(36vh,192px) + 29px + env(safe-area-inset-bottom))}
++}
++@media(pointer:coarse) and (max-width:645px){
++ #story .caption{bottom:calc(min(44vw,52vh,250px) + 32px + env(safe-area-inset-bottom))}
++}
++#story .outcome{display:none;position:absolute;inset:0;background:linear-gradient(#26000586,#ae081dc9,#1d0007de);pointer-events:auto;align-items:center;justify-content:center;flex-direction:column;text-align:center;backdrop-filter:grayscale(1);animation:appear .55s}
++#story[data-phase=complete] .outcome{background:linear-gradient(#0a142688,#792750a8,#11091fec)}
++#story:is([data-phase=failed],[data-phase=complete]) .outcome{display:flex}
++#story h1{font:italic 1000 clamp(30px,8.6vw,92px)/1 system-ui;text-transform:uppercase;letter-spacing:-.065em;margin:2vh 0;text-shadow:0 4px #23071877}
++#story .outcome small{letter-spacing:.22em;font-size:12px;font-weight:700}
++#story .outcome p{margin:0 0 6vh}
++#story #retry{background:#fff;color:#21101a;border-radius:30px;font-weight:750;padding:14px 30px}
++#story a{color:white;padding:15px;font-size:14px}
++@keyframes lift{from{transform:translateY(105%)}to{transform:translateY(0)}}
++@keyframes appear{from{opacity:0}to{opacity:1}}
++@keyframes pulse{50%{box-shadow:0 0 0 12px #ffffff15,0 0 0 25px #ffffff0b}}
++@keyframes point{to{transform:translateY(6px)}}
++@media(max-height:500px){
++ #story .handset{height:94dvh}
++ #story .choices{margin-top:5vh}
++ #story .portrait{margin-bottom:1vh}
++}
++@media(prefers-reduced-motion:reduce){#story *{animation:none!important;transition:none!important}}
++#story .caption{transition:opacity .9s}
++#story[data-phase=callback] .handset{animation:appear .35s}
++@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
++ #story .caption{width:min(76vw,540px);font-size:16px;bottom:calc(39vh + 19px + env(safe-area-inset-bottom))}
++}
+diff --git a/src/mission.js b/src/mission.js
+new file mode 100644
+index 0000000..befa9c6
+--- /dev/null
++++ b/src/mission.js
+@@ -0,0 +1,124 @@
++import {roadPoint} from './route.js'
++import './driving.css'
++import './mission.css'
++
++const stop=23965
++const script=[
++ [0,'Lucy','John, are you on your way?'],
++ [3,'John','Yeah. I’m on the coast road. I’ve got the drive.'],
++ [7,'Lucy','Good. Did you manage to open any of it?'],
++ [11,'John','Just the first photo. The rest is encrypted.'],
++ [15,'Lucy','I found the specialist Dad used to work with.'],
++ [19,'John','Wait. The woman in the photo?'],
++ [22,'Lucy','Yeah. She’s meeting you at Punta Stella.'],
++ [26,'John','The lighthouse?'],
++ [28,'Lucy','Past the last bridge. Stop on the right.'],
++ [32,'John','I’ll call you when I get there.']
++]
++const phone='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2h3l2 6-3 2q2 5 7 7l2-3 6 2v3q0 3-4 3C10 21 3 14 2 6q0-4 3-4Z"/></svg>'
++export class Mission{
++  constructor(app){
++    this.app=app
++    const el=this.el=document.createElement('section')
++    el.id='story'
++    el.innerHTML=`
++    <div class="ring"><div class="handset" role="dialog" aria-label="Incoming call from Lucy">
++      <div class="lens"></div><div class="portrait">L</div>
++      <strong>Lucy</strong><small>Incoming call</small>
++      <div class="choices"><button id="decline"><span>${phone}</span>Decline</button><button id="answer"><span>${phone}</span>Answer</button></div>
++    </div></div>
++    <div class="call">${phone} Lucy <time>00:00</time></div>
++    <div class="caption" role="status"></div>
++    <div class="target"><strong></strong><svg viewBox="0 0 56 40"><path d="M3 3 28 17 53 3 53 19 28 36 3 19Z" fill="currentColor"/></svg></div>
++    <div class="outcome"><small>01 &nbsp; / &nbsp; PUNTA STELLA</small><h1></h1><p></p><button id="retry">Restart mission</button><a href="?free=1">Free drive</a></div>`
++    document.body.append(el)
++    this.get=q=>el.querySelector(q)
++    this.pin=roadPoint(stop,1.85,1)
++    this.phase('ringing')
++    this.get('#answer').onclick=()=>this.pick(true)
++    this.get('#decline').onclick=()=>this.pick(false)
++    this.get('#retry').onclick=()=>{
++      app.audio.sleep(false)
++      app.restart(20000,'drive')
++    }
++    el.addEventListener('keydown',e=>e.stopPropagation())
++  }
++  get locked(){return this.mode==='ringing'||this.ended}
++  get ended(){return this.mode==='failed'||this.mode==='complete'}
++  phase(mode){
++    this.mode=this.el.dataset.phase=mode
++    this.elapsed=0
++    this.line=null
++    this.get('.caption').hidden=true
++    this.get('.caption').style.opacity='1'
++    this.get('.target').hidden=true
++    this.app.hud.root.inert=this.locked
++    const ringing=mode==='ringing'||mode==='callback'
++    this.get('.ring').inert=!ringing
++    if(mode==='ringing'&&matchMedia('(pointer:fine)').matches)this.get('#answer').focus({preventScroll:true})
++  }
++  pick(answer){
++    const first=this.mode==='ringing'
++    if(!first&&this.mode!=='callback')return
++    this.app.audio.start()
++    if(first)this.app.clearInput()
++    this.phase(answer?'talk':first?'waiting':'objective')
++    this.get('time').textContent='00:00'
++  }
++  end(win){
++    if(this.ended)return
++    this.phase(win?'complete':'failed')
++    this.get('h1').textContent=win?'Mission complete':'Mission failed'
++    this.get('p').textContent=win?'You met the encryption specialist.':this.app.state.wrecked?'The car was totaled.':'You missed the meeting point.'
++    this.app.clearInput()
++    this.app.audio.sleep(true)
++    if(matchMedia('(pointer:fine)').matches)this.get('#retry').focus({preventScroll:true})
++  }
++  tick(dt){
++    const {state:s,menu}=this.app
++    this.el.hidden=!!menu.page
++    if(menu.page||this.locked)return
++    if(s.wrecked)return this.end(false)
++    this.elapsed+=dt
++    if(this.mode==='waiting'&&this.elapsed>=30)this.phase('callback')
++    if(this.mode==='talk'&&this.elapsed>=35)this.phase('objective')
++    const t=this.elapsed,box=this.get('.caption')
++    if(this.mode==='talk'){
++      const clock='00:'+String(Math.floor(t)).padStart(2,'0')
++      if(this.get('time').textContent!==clock)this.get('time').textContent=clock
++      const line=script.findLast(row=>row[0]<=t)
++      if(line!==this.line){
++        this.line=line
++        box.innerHTML='<b>'+line[1]+'</b> '+line[2]
++        box.hidden=false
++      }
++    }
++    if(this.mode!=='objective')return
++    const gap=stop-s.d
++    if(gap< -21)return this.end(false)
++    const inside=gap<=14
++    const right=s.l>.5
++    this.parked=inside&&right&&s.kmh<1?(this.parked||0)+Math.min(dt,.1):0
++    if(this.parked>=.75)return this.end(true)
++    const text=inside?(right?'Stop here.':'Move to the right lane.'):gap<320?'Park on the right at <b>Punta Stella.</b>':t<15?'Meet the <b>encryption specialist.</b>':''
++    if(this.line!==text){box.innerHTML=text;this.line=text;box.hidden=!text}
++    box.style.opacity=gap>=320&&t>14?'0':'1'
++    if(gap<320&&!inside){
++      const p=this.pin.clone().project(this.app.game.camera)
++      const mark=this.get('.target')
++      mark.hidden=false
++      mark.style.left=Math.max(13,Math.min(87,p.z>1?50:50+50*p.x))+'%'
++      mark.style.top=Math.max(28,Math.min(58,50-50*p.y))+'%'
++      mark.firstElementChild.textContent=Math.ceil(gap)+' m'
++    }else this.get('.target').hidden=true
++  }
++  reset(){
++    this.parked=0
++    this.el.hidden=false
++    this.phase('ringing')
++  }
++  dispose(){
++    this.app.hud.root.inert=false
++    this.el.remove()
++  }
++}
