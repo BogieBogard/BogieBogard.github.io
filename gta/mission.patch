@@ -660,7 +660,7 @@ index 0b9976c..73f180a 100644
      const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38))
      const touch=this.isTouch.matches
 diff --git a/src/main.js b/src/main.js
-index b1a57d1..01dbf16 100644
+index b1a57d1..51c7832 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -20,6 +20,8 @@ import {Menu} from './menu.js'
@@ -756,6 +756,15 @@ index b1a57d1..01dbf16 100644
    }
    async select(id){
      if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
+@@ -244,7 +266,7 @@ export class Strada {
+     s.manual=p.gearbox===1
+     if(!s.manual)s.request=0
+     if(!s.competing)s.difficulty=p.difficulty
+-    s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair
++    s.trafficEnabled=(!!this.mission||p.traffic)&&!s.racing&&!s.competing&&!s.pair
+     s.updateTraffic(0)
+     this.trial.show(s,p.rival)
+     this.audio.apply()
 @@ -297,7 +319,7 @@ export class Strada {
      }
    }
@@ -949,10 +958,11 @@ index 0000000..007e103
 +}
 diff --git a/src/mission.js b/src/mission.js
 new file mode 100644
-index 0000000..05e7fd8
+index 0000000..086631f
 --- /dev/null
 +++ b/src/mission.js
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,149 @@
++import {startChase} from './traffic.js'
 +import {roadPoint} from './route.js'
 +import './driving.css'
 +import './mission.css'
@@ -1062,9 +1072,13 @@ index 0000000..05e7fd8
 +    }
 +    if(this.mode!=='objective')return
 +    const gap=stop-s.d
-+    const text=gap<320?'Drive to <b>Punta Stella.</b>':t<15?'Meet the <b>encryption specialist.</b>':''
++    if(!s.chase&&t>=4&&gap>320)startChase(s,stop)
++    const objectiveTime=s.chase?t-7:t
++    const text=s.chase&&t<7.5?'<b>John</b> Two cars in the mirror.':
++      s.chase&&t<11?'<b>John</b> They’re after the drive.':
++      gap<320?'Drive to <b>Punta Stella.</b>':objectiveTime<15?'Meet the <b>encryption specialist.</b>':''
 +    if(this.line!==text){box.innerHTML=text;this.line=text;box.hidden=!text}
-+    box.style.opacity=gap>=320&&t>14?'0':'1'
++    box.style.opacity=gap>=320&&objectiveTime>14?'0':'1'
 +    if(gap<320&&gap>0){
 +      const p=this.pin.clone().project(this.app.game.camera)
 +      const mark=this.get('.target')
@@ -1096,6 +1110,170 @@ index 0000000..05e7fd8
 +    this.app.hud.root.inert=false
 +    this.el.remove()
 +  }
++}
+diff --git a/src/traffic.js b/src/traffic.js
+index 03edda0..6ed00fb 100644
+--- a/src/traffic.js
++++ b/src/traffic.js
+@@ -38,6 +38,7 @@ function stream(s,start){
+   s.nextTrafficPlan=0
+ }
+ export function resetTraffic(s,start){
++  s.chase=null
+   s.race=null
+   if(s.competing)resetRace(s)
+   else if(s.pair){s.traffic=[];s.streaming=false}
+@@ -107,7 +108,7 @@ function plan(s){
+     let target=min(t.desired+variation,gentle,ranges(t.d,towns,28)?16.9:26.7)
+     let lane=2.033+.103*sin(t.phase+t.d*.0231)
+     for(const lead of list){
+-      if(lead===t||!lead.active)continue
++      if(lead===t||!lead.active||lead.passing)continue
+       const gap=(lead.d-t.d)*direction
+       if(gap<=0||gap>82)continue
+       const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
+@@ -254,6 +255,87 @@ function moveCar(t,dt){
+   t.travel+=t.speed*dt
+   if(t.d< -91||t.d>LENGTH+38)t.active=false
+ }
++// Distances are relative to where Lucy hangs up, including a late callback.
++export function startChase(s,stop){
++  const rng=random(761)
++  const cars=[.54,.76].map((fraction,i)=>{
++    const car=createCar(rng,s.d-38-i*14,1)
++    Object.assign(car,{id:0,variant:i*3,tint:1,speed:max(0,s.vel),pursuer:true,
++      passAt:s.d+(stop-s.d)*fraction,passed:true,l:i?2.35:1.15})
++    s.traffic.push(car)
++    return car
++  })
++  s.chase={cars,rng,stop}
++  s.nearby.push(...cars)
++}
++
++function stagePass(s){
++  const {cars,rng,stop}=s.chase
++  const car=cars.find(c=>c.active&&!c.wrecked)
++  if(!car||s.d<car.passAt||s.vel<5||s.l<.6||car.passing)return
++  if(!car.opponent?.active||car.opponent.wrecked||car.opponent.d<s.d+45){
++    // Use the next oncoming car. Fill a sparse stretch beyond draw range.
++    let distance=min(300,stop-s.d)
++    let opponent
++    for(const t of s.traffic){
++      const gap=t.d-s.d
++      if(t.sign<0&&t.active&&!t.wrecked&&gap>45&&gap<=distance){
++        opponent=t
++        distance=gap
++      }
++    }
++    if(!opponent){
++      opponent=createCar(rng,s.d+distance,-1)
++      s.traffic.push(opponent)
++    }
++    car.opponent=opponent
++  }
++  const other=car.opponent
++  const gap=other.d-s.d
++  if(gap>(s.vel+other.speed)*2.5+36)return
++  if(gap<(s.vel+other.speed)*1.6+12){
++    car.opponent=null
++    car.passAt=s.d+gap
++    return
++  }
++  car.passing=true
++}
++
++function pursue(s,t,dt){
++  const second=t===s.chase.cars[1]
++  const lead=s.chase.cars[0]
++  const following=second&&!lead.wrecked&&!lead.passing
++  const gap=s.d-t.d
++  let lane=second?2.31:1.18
++  let speed=max(0,s.vel+clamp((gap-(following?20:10))*1.5,-14,14))
++  if(t.passing){
++    const other=t.opponent
++    lane=other.l
++    // Clear John's flank before accelerating alongside him.
++    speed=t.l>-.95?max(0,s.vel):max(28,s.vel+19)
++    // A last-second brake keeps the wreck in the opposing lane.
++    if(other.d-t.d<18)speed=min(speed,32)
++    if(other.wrecked||!other.active||other.d<t.d-5)t.passing=false
++  }else{
++    // Follow John around slower traffic, leaving space for the return.
++    for(const car of s.traffic){
++      if(car.pursuer||car.sign<0||!car.active)continue
++      const ahead=car.d-t.d
++      if(ahead< -6||ahead>max(15,(speed-car.speed)*1.3))continue
++      if(car.l>.6&&(s.l<.6||car.d<s.d+4)&&!s.traffic.some(a=>a.sign<0&&a.active&&a.d>t.d-6&&a.d<t.d+65))lane=-1.45
++      if(ahead>0&&abs(car.l-t.l)<2.25)speed=min(speed,max(0,car.speed+(ahead-8)*1.5))
++    }
++  }
++  const lateral=clamp((lane-t.l)*4,-4.5,4.5)
++  t.brake=Number(speed<t.speed-.04)
++  t.speed=speed
++  t.yaw=atan2(lateral,max(speed,8))
++  t.rot=curve(t.d)*speed
++  t.l+=lateral*dt
++  t.d+=speed*dt
++  t.travel+=speed*dt
++}
++
+ export function updateTraffic(s,dt){
+   if(s.competing)return stepRace(s,dt)
+   const near=s.nearby
+@@ -280,11 +362,13 @@ export function updateTraffic(s,dt){
+   if(dt===0||s.time>=s.nextTrafficPlan){
+     s.nextTrafficPlan=s.time+.094
+     maintain(s)
++    if(s.chase)stagePass(s)
+     plan(s)
+   }
+   for(const t of s.traffic){
+     if(!t.active)continue
+-    if(dt)moveCar(t,dt)
++    if(dt&&t.pursuer&&!t.wrecked)pursue(s,t,dt)
++    else if(dt)moveCar(t,dt)
+     const gap=t.d-s.d
+     if(abs(gap)>462)continue
+     for(const other of near){
+diff --git a/tests/chase.test.js b/tests/chase.test.js
+new file mode 100644
+index 0000000..90321f0
+--- /dev/null
++++ b/tests/chase.test.js
+@@ -0,0 +1,34 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {Drive} from '../src/drive.js'
++import {startChase} from '../src/traffic.js'
++
++// Replay a fixed player trajectory to isolate traffic physics from driver input.
++for(const speed of [8,15,22,30,40,50,60,70]){
++  test('separate oncoming crashes at '+speed+' m/s',()=>{
++    const s=new Drive()
++    s.reset(21000,'drive')
++    s.vel=speed
++    s.started=true
++    startChase(s,23965)
++    const hits=new Map()
++    while(s.d<23965){
++      s.time+=1/120
++      s.d+=speed/120
++      s.updateTraffic(1/120)
++      for(const car of s.chase.cars){
++        if(!car.wrecked||hits.has(car))continue
++        assert.equal(car.opponent?.sign,-1)
++        assert.ok(car.opponent.wrecked)
++        assert.ok(car.d>s.d)
++        hits.set(car,s.d)
++      }
++    }
++    const [first,second]=s.chase.cars
++    assert.ok(hits.get(first)>22480)
++    assert.ok(hits.get(second)>hits.get(first)+300)
++    s.reset(20000,'drive')
++    assert.equal(s.chase,null)
++    assert.ok(!s.traffic.some(t=>t.pursuer))
++  })
 +}
 diff --git a/tests/durability.test.js b/tests/durability.test.js
 new file mode 100644
