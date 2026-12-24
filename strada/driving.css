@@ -1,0 +1,38 @@
+/* Keep race timing, repair prompts, rear view and pause available. */
+#hud .objectiveTitle, #hud .nextLeg, #hud .navigator, #hud .instruments,
+#hud .quick [data-do="camera"], #hud .quick #sound,
+#hud::before { display:none }
+@media (pointer:coarse) {
+  #hud[data-size] {
+    --room: calc(100vw - var(--safeL) - var(--safeR) - 22px);
+    --size: 1;
+    --u: min(calc(var(--room) / 6.1), calc(20vh * var(--size)), calc(108px * var(--size)));
+    --opacity:.77;
+  }
+  #hud[data-size="0"] { --size:.85 }
+  #hud[data-size="2"] { --size:1.12 }
+  #hud[data-contrast="0"] { --opacity:.56 }
+  #hud[data-contrast="2"] { --opacity:.94 }
+  #hud #touch .touchDrive, #hud #touch .touchSteer { gap:6px }
+  #hud #touch [data-hold="hand"] svg,
+  #hud #touch :is([data-hold="left"],[data-hold="right"]) svg {
+    width:55%;height:55%;
+  }
+  #hud #touch .touchShift { bottom:calc(var(--safeB) + 1.85 * var(--u)) }
+  #hud .quick button { width:44px;height:44px }
+}
+@media (pointer:coarse) and (max-width:645px) {
+  /* Stack handbrake over brake. The pedal column mirrors for lefties. */
+  #hud[data-size] {
+    --u:min(calc(var(--room) / 5.1),calc(17vw * var(--size)),calc(20vh * var(--size)),96px);
+  }
+  #hud #touch .handSlide { width:calc(2.78 * var(--u));height:calc(1.48 * var(--u)) }
+  #hud #touch button[data-hold="brake"] { width:calc(1.14 * var(--u));height:calc(1.43 * var(--u)) }
+  #hud #touch button[data-hold="throttle"] { width:calc(1.12 * var(--u));height:calc(1.94 * var(--u)) }
+  #hud #touch button[data-hold="hand"] {
+    position:absolute;left:calc(.07 * var(--u));bottom:calc(1.43 * var(--u) + 7px);
+    width:var(--u);height:var(--u);
+  }
+  #hud.leftPedals #touch button[data-hold="hand"] { left:auto;right:calc(.07 * var(--u)) }
+  #hud #touch .touchShift { bottom:calc(var(--safeB) + 2.7 * var(--u)) }
+}
