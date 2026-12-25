@@ -1,0 +1,14 @@
+--- a/src/player/hero.js
++++ b/src/player/hero.js
+@@ -1,8 +1,9 @@
+ import {V, TAU, sin, cos, smooth, ribbon, LEATHER, CLOTH} from './atelier.js'
+ 
+ // The local skeleton has mirrored, unrotated finger bones in its A pose.
+-export function standIn({joint}) {
+-  return joint('index_01_l').distanceTo(V(606,860,81)) < 1
++export function standIn({bones,bind}) {
++  const finger=bind[bones.findIndex(b=>b.name==='index_01_l')]
++  return !!finger && V().setFromMatrixPosition(finger).distanceTo(V(.606,.860,.081)) < .001
+ }
+ 
+ const ink=0x141931, navy=0x24294a, teal=0x119eac, mint=0x55ebdf
