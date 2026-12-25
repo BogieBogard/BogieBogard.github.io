@@ -26404,7 +26404,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/src/audio.js b/src/audio.js
-index 06b31c3..9c97b9c 100644
+index 06b31c3..7f76be0 100644
 --- a/src/audio.js
 +++ b/src/audio.js
 @@ -188,7 +188,7 @@ export class AudioDirector{
@@ -26493,6 +26493,15 @@ index 06b31c3..9c97b9c 100644
      this.i=this.prefs.track=id
      this.unavailable=false
      if(this.music){
+@@ -399,7 +443,7 @@ export class AudioDirector{
+     if(this.cues.flock)this.cues.locate(this.cues.flock,s)
+     state.sites.rollers(before,s.time,this.cues)
+     if(s.wrecked||s.finished)return
+-    if(s.competing||s.pair)this.cues.rivals(s,this.sonic)
++    if(s.competing||s.pair||s.chase)this.cues.rivals(s,this.sonic)
+     if(s.scrape>.39)this.cues.rail(s,prev)
+     this.cues.shoulder(s,prev)
+     if(state.bridge)this.cues.joints(s,prev)
 diff --git a/src/casing.js b/src/casing.js
 index 219e86c..5fe9cb5 100644
 --- a/src/casing.js
@@ -26544,7 +26553,7 @@ index fffc358..1079d31 100644
    const sd=sin(s.steer),cd=cos(s.steer)
    const fwdFront=u*cd+(v+a*r)*sd
 diff --git a/src/contact.js b/src/contact.js
-index b3dcd67..661bb2f 100644
+index b3dcd67..794c0dd 100644
 --- a/src/contact.js
 +++ b/src/contact.js
 @@ -1,7 +1,7 @@
@@ -26571,11 +26580,16 @@ index b3dcd67..661bb2f 100644
    if(dv<=1.35)return
    const [x,,z]=point,edge=lineup[id].edge
    const corner=smooth(.29,.91,abs(x)/edge)
-@@ -158,7 +165,10 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
+@@ -157,8 +164,14 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
+   if(closing<=.001)return
    const crossA=x*ny-y*nx,crossB=bx*ny-by*nx
    const kN=im+crossA*crossA*a.ii+crossB*crossB*ib
-   const e=(b ? .168:.21)*smooth(.34,2.52,closing)*(1-.69*smooth(4,23,closing))
+-  const e=(b ? .168:.21)*smooth(.34,2.52,closing)*(1-.69*smooth(4,23,closing))
 -  const targetN=(1+e)*closing
++  // Only the assigned head-on pair gets the stronger separation impulse.
++  const chaseHit=!a.isPlayer&&b&&!a.s.wrecked&&!b.s.wrecked&&closing>18&&
++    ((a.s.passing&&a.s.opponent===b.s)||(b.s.passing&&b.s.opponent===a.s))
++  const e=chaseHit ? .19 : (b ? .168:.21)*smooth(.34,2.52,closing)*(1-.69*smooth(4,23,closing))
 +  // The chase controller restores speed each step. Limit sustained thrust
 +  // so a shove doesn't apply the initial collision impulse every frame.
 +  const pressing=a.isPlayer&&b?.s.pressStep&&!b.s.wrecked&&closing<6
@@ -26583,7 +26597,27 @@ index b3dcd67..661bb2f 100644
    const alongA=x*nx+y*ny,alongB=bx*nx+by*ny
    const kT=im+alongA*alongA*a.ii+alongB*alongB*ib
    const kNT=crossA*alongA*a.ii+crossB*alongB*ib
-@@ -258,14 +268,24 @@ export function vehicleContact(player,traffic,isPlayer=true){
+@@ -178,8 +191,8 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
+   const speed=a.isPlayer?a.s.vel:a.s.speed
+   const deltaV=hypot(jx,jy)*a.im,otherDeltaV=hypot(jx,jy)*mb
+   const scrape=abs(speedTangent)>3.26&&closing<.365*abs(speedTangent)
+-  const recordA=!a.isPlayer&&recordsImpact(a.s,deltaV,scrape)
+-  const recordB=!a.isPlayer&&b&&recordsImpact(b.s,otherDeltaV,scrape)
++  const recordA=chaseHit||!a.isPlayer&&recordsImpact(a.s,deltaV,scrape)
++  const recordB=chaseHit||!a.isPlayer&&b&&recordsImpact(b.s,otherDeltaV,scrape)
+   const otherSpeed=recordB?b.s.speed:0
+   const energyBefore=a.isPlayer||recordA||recordB?kinetic(a)+(b?kinetic(b):0):0
+   apply(a,x,y,-jx,-jy)
+@@ -204,7 +217,7 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
+       const dx=b?nx*depth*.5:0,dy=b?ny*depth*.5:0
+       const first=local(a,x+dx,y+dy,nx,ny)
+       const second=b?local(b,bx-dx,by-dy,-nx,-ny):null
+-      const pair={traffic:!!b,closing,scrape,slipSpeed:speedTangent,normalImpulse:impulse,
++      const pair={chaseHit:!!chaseHit,traffic:!!b,closing,scrape,slipSpeed:speedTangent,normalImpulse:impulse,
+         tangentImpulse:friction,energyJ:max(0,energyBefore-kinetic(a)-(b?kinetic(b):0))}
+       if(recordA)a.s.lastImpact={...pair,...first,time:a.s.time,speed,deltaV,
+         otherPoint:second?.point,otherGrid:b?.s.grid,critical:deltaV>=WRECK_DELTA_V}
+@@ -258,14 +271,24 @@ export function vehicleContact(player,traffic,isPlayer=true){
    if(abs(player.d-traffic.d)>5.49||abs(player.l-traffic.l)>5.07)return
    const a=proxy(player,isPlayer),b=proxy(traffic,false)
    const hit=faceContact(a,b)
@@ -26610,6 +26644,36 @@ index b3dcd67..661bb2f 100644
  }
  export function barrierContact(s,isPlayer=true,rails=s.rails){
    const side=s.l<0?-1:1
+diff --git a/src/crash-fx.js b/src/crash-fx.js
+index f15a1f3..bf41422 100644
+--- a/src/crash-fx.js
++++ b/src/crash-fx.js
+@@ -262,13 +262,13 @@ export class CrashFX {
+     const e=frame(car,f,state,hit.speed,other?{...hit,other}:hit,other&&lookup(other))
+     this.ground.locate(e.p,state.d)
+     const strength=smooth(.6,16.3,f.load)
+-    if(this.sparks.active.length<limits.streaks*.56)this.emitSparks(e,round(3+17*strength),hit.scrape)
++    if(this.sparks.active.length<limits.streaks*.56)this.emitSparks(e,round(3+(hit.chaseHit?26:17)*strength),hit.scrape)
+     if(this.fragments.active.length<limits.shards*.53){
+-      if(f.load>3.1)this.emitShards(e,round(1+11*strength))
++      if(f.load>3.1)this.emitShards(e,round(1+(hit.chaseHit?16:11)*strength))
+       this.breakage(f,hit,state,panel,e,true)
+     }
+     if(f.load>6.48&&this.plumes.active.length<limits.clouds*.61){
+-      this.vent(e,strength*.46)
++      this.vent(e,strength*(hit.chaseHit?.78:.46))
+       if(hot){
+         // A brief flash at the actual rival. Never take ownership of the
+         // player's sustained heat source, camera, crash timer or controls.
+@@ -297,7 +297,7 @@ export class CrashFX {
+     if(this.traffic.size||this.parked.size)this.trackTraffic(s,trafficLookup)
+     if(this.player.wave.w)this.player.advance(dt)
+     if(this.traffic.size)for(const {panels} of this.traffic.values())if(panels.wave.w)panels.advance(dt)
+-    if((s.competing&&s.race||s.pair)&&s.nearby?.length&&trafficLookup&&dt>0)this.readRivals(s,trafficLookup)
++    if((s.competing&&s.race||s.pair||s.chase)&&s.nearby?.length&&trafficLookup&&dt>0)this.readRivals(s,trafficLookup)
+     const mask=s.ride?.burstMask||0
+     const blown=mask&~this.burstMask
+     this.burstMask=mask
 diff --git a/src/drive.js b/src/drive.js
 index 884f06b..6383451 100644
 --- a/src/drive.js
@@ -27551,7 +27615,7 @@ index 26456fd..f3e9d09 100644
    vec3 artificial=localLight(P,playerPos,playerDir,brakePower,max(inside,lampsOn),grain,lampOutput[0],ao);
    if(crashLight.w>0.){
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..a125a63 100644
+index 03edda0..d878265 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -3,7 +3,7 @@ import {resetRace,stepRace} from './race.js'
@@ -27592,7 +27656,21 @@ index 03edda0..a125a63 100644
    }
  }
  function passCandidate(s,blocked,grip){
-@@ -254,6 +258,134 @@ function moveCar(t,dt){
+@@ -221,6 +225,13 @@ function moveCar(t,dt){
+     t.pitch=damp(t.pitch,abs(u)>2?-.023:0,7.1,dt)
+     t.roll=damp(t.roll,0,6.14,dt)
+     t.rot=damp(t.rot,0,t.wrecked?3.29:2.8,dt)
++    if(t.lastImpact?.chaseHit){
++      const age=t.time-t.lastImpact.time
++      // Suspension compresses, rebounds, then settles independently of frame rate.
++      const kick=Math.sin(age*18)*Math.exp(-age*5)
++      t.pitch=-.124*kick
++      t.heave=.085*Math.abs(kick)
++    }
+     // Momentum stays in world space while an uncontrolled body rotates.
+     const delta=t.rot*dt,c=cos(delta),r=sin(delta)
+     const speed=hypot(u,t.sideVel)
+@@ -254,6 +265,134 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -27727,7 +27805,7 @@ index 03edda0..a125a63 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +412,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +419,14 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -27737,6 +27815,7 @@ index 03edda0..a125a63 100644
    for(const t of s.traffic){
      if(!t.active)continue
 -    if(dt)moveCar(t,dt)
++    if(s.chase)t.time=s.time
 +    if(dt&&t.pursuer&&!t.wrecked)pursue(s,t,dt)
 +    else if(dt)moveCar(t,dt)
      const gap=t.d-s.d
@@ -27939,10 +28018,10 @@ index 0000000..502fb19
 +}
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..2779441
+index 0000000..2c9096e
 --- /dev/null
 +++ b/tests/chase.test.js
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,99 @@
 +import {vehicleContact} from '../src/contact.js'
 +import test from 'node:test'
 +import assert from 'node:assert/strict'
@@ -27973,6 +28052,12 @@ index 0000000..2779441
 +        if(!car.wrecked||hits.has(car))continue
 +        assert.equal(car.opponent?.sign,-1)
 +        assert.ok(car.opponent.wrecked)
++        for(const body of [car,car.opponent]){
++          const hit=body.lastImpact
++          assert.ok(hit?.chaseHit&&hit.critical)
++          assert.ok(hit.point[2]<-1 && hit.energyJ>0)
++          assert.equal(hit.time,s.time)
++        }
 +        assert.ok(Math.abs((car.d+car.opponent.d)/2-s.d-3)<1)
 +        hits.set(car,s.d)
 +      }
