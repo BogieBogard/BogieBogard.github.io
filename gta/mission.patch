@@ -29047,7 +29047,7 @@ index 26456fd..f3e9d09 100644
    vec3 artificial=localLight(P,playerPos,playerDir,brakePower,max(inside,lampsOn),grain,lampOutput[0],ao);
    if(crashLight.w>0.){
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..34dd687 100644
+index 03edda0..a0d5ef8 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
 @@ -2,8 +2,8 @@ import {variantAt,localTint} from './fleet.js'
@@ -29104,7 +29104,7 @@ index 03edda0..34dd687 100644
      // Momentum stays in world space while an uncontrolled body rotates.
      const delta=t.rot*dt,c=cos(delta),r=sin(delta)
      const speed=hypot(u,t.sideVel)
-@@ -254,6 +265,160 @@ function moveCar(t,dt){
+@@ -254,6 +265,167 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -29182,7 +29182,9 @@ index 03edda0..34dd687 100644
 +  const following=second&&(!lead.wrecked||lead.d>s.d-10)
 +  const gap=s.d-t.d
 +  let lane=second?2.31:1.18
-+  let speed=max(0,s.vel+clamp((gap-(following?11:5.7))*1.5,-12,22))
++  // Leave room to evade oncoming traffic at very high speeds.
++  const attack=clamp((60-s.vel)/15,0,1)
++  let speed=max(0,s.vel+clamp((gap-(following?11-attack:5.7-.4*attack))*1.5,-12,22))
 +  t.pressStep=0
 +  let striking=false
 +  if(t.passing){
@@ -29216,17 +29218,17 @@ index 03edda0..34dd687 100644
 +        speed=flank?max(0,s.vel+clamp((gap-.5)*2,-4,4)):s.vel+clamp((gap-4)*2,.3,2)
 +      }else if(flank){
 +        // Open a run-up across the lane. Commit only once level with John.
-+        const wide=max(-2.65,s.l-3.65)
++        const wide=max(-2.65,s.l-3.65-.21*attack)
 +        if(!cooling&&abs(gap)<1.7&&t.l<wide+.35)t.committed=true
 +        striking=t.committed&&!cooling&&abs(gap)<2.8
 +        lane=striking?s.l-.65:wide
-+        speed=max(0,s.vel+clamp((gap-.2)*3.3,-8,min(18,sqrt(29*max(0,gap-.2)))))
++        speed=max(0,s.vel+clamp((gap-.2)*3.3,-8,min(18+attack,sqrt((29+3*attack)*max(0,gap-.2)))))
 +        if(t.l>s.l-2.1&&gap>4&&gap<14)speed=min(speed,s.vel)
 +      }else{
 +        // Vary the line and fall back far enough to build closing speed.
 +        lane=s.l+.32*sin(t.phase+s.time*1.15)
 +        const push=phase>=.6&&phase<4&&!cooling
-+        speed=max(0,s.vel+clamp((gap-(push ? .6 : 7.3))*1.65,-4,gap<8?6.4:14))
++        speed=max(0,s.vel+clamp((gap-(push ? .6 : 7.3))*1.65,-4,gap<8?6.4+.6*attack:14+attack))
 +      }
 +    }
 +    if(!striking)t.committed=false
@@ -29245,15 +29247,20 @@ index 03edda0..34dd687 100644
 +    }
 +  }
 +  // Steering and throttle retain momentum across changes of intent.
-+  const desired=clamp((lane-t.l)*(striking?3:2.6),-4.5,4.5)
-+  const lateral=damp(t.crossSpeed??0,desired,striking?5:7,dt)
++  const limit=4.5+.4*attack
++  const desired=clamp((lane-t.l)*(striking?3+.25*attack:2.6),-limit,limit)
++  // Limit lateral acceleration even when a retreat reverses a full swipe.
++  const cross=t.crossSpeed??0
++  const step=(64-42*attack)*dt
++  const lateral=cross+clamp(damp(cross,desired,striking?5:7-attack,dt)-cross,-step,step)
 +  t.crossSpeed=lateral
 +  const prev=t.speed
 +  speed=prev+clamp((speed-prev)*(1-Math.exp(-8*dt)),-22*dt,14*dt)
 +  t.brake=damp(t.brake,speed<prev-dt?1:0,6,dt)
 +  t.speed=speed
 +  t.sideVel=damp(t.sideVel,0,10,dt)
-+  const yaw=atan2(lateral,max(speed,8))
++  const angle=atan2(lateral,max(speed,8))
++  const yaw=attack>0?damp(t.yaw,angle,14/attack,dt):angle
 +  t.steer=damp(t.steer,clamp((yaw-t.yaw)*8,-.32,.32),7,dt)
 +  t.yaw=yaw
 +  t.rot=curve(t.d)*speed
@@ -29265,7 +29272,7 @@ index 03edda0..34dd687 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +445,14 @@ export function updateTraffic(s,dt){
+@@ -280,11 +452,14 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -29483,7 +29490,7 @@ index 0000000..a757ba6
 +}
 diff --git a/tests/chase.test.js b/tests/chase.test.js
 new file mode 100644
-index 0000000..2711f85
+index 0000000..eb56a8e
 --- /dev/null
 +++ b/tests/chase.test.js
 @@ -0,0 +1,146 @@
@@ -29510,7 +29517,7 @@ index 0000000..2711f85
 +      for(const [i,car] of s.chase.cars.entries()){
 +        if(car.wrecked||car.delay>0)continue
 +        const [speed,lateral]=previous[i]
-+        assert.ok(Math.abs(car.crossSpeed-lateral)<.53)
++        assert.ok(Math.abs(car.crossSpeed-lateral)<(speed<=45?.19:.53))
 +        if(car.delay===0)assert.ok(Math.abs(car.speed-speed)<.19)
 +      }
 +      for(const car of s.chase.cars){
