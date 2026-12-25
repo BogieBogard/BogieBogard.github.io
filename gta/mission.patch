@@ -26643,10 +26643,10 @@ index 884f06b..6383451 100644
      // retriggering sparks, impact audio and time penalties every substep.
 diff --git a/src/driving.css b/src/driving.css
 new file mode 100644
-index 0000000..bbbe835
+index 0000000..f0a77eb
 --- /dev/null
 +++ b/src/driving.css
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,49 @@
 +/* Keep race timing, repair prompts, rear view and pause available. */
 +#hud .objectiveTitle, #hud .nextLeg, #hud .navigator, #hud .instruments,
 +#hud .quick [data-do="camera"], #hud .quick #sound,
@@ -26655,34 +26655,45 @@ index 0000000..bbbe835
 +  #hud[data-size] {
 +    --room: calc(100vw - var(--safeL) - var(--safeR) - 22px);
 +    --size: 1;
-+    --u: min(calc(var(--room) / 6.1), calc(20vh * var(--size)), calc(108px * var(--size)));
++    /* Grow touch targets vertically even when the two groups fill the screen. */
++    --u: calc(1.15 * var(--base));
++    --w: min(var(--u), calc(var(--room) / 5.95));
++    --base: min(calc(var(--room) / 6.1), calc(20vh * var(--size)), calc(108px * var(--size)));
 +    --opacity:.77;
 +  }
 +  #hud[data-size="0"] { --size:.85 }
 +  #hud[data-size="2"] { --size:1.12 }
 +  #hud[data-contrast="0"] { --opacity:.56 }
 +  #hud[data-contrast="2"] { --opacity:.94 }
++  #hud #touch .handSlide { width:calc(2.91 * var(--w)) }
++  #hud #touch button[data-hold="hand"] { width:max(44px,calc(.83 * var(--w))) }
++  #hud #touch button[data-hold="brake"] { width:calc(1.18 * var(--w)) }
++  #hud #touch button[data-hold="throttle"] { width:calc(1.03 * var(--w)) }
 +  #hud #touch .touchDrive, #hud #touch .touchSteer { gap:6px }
 +  #hud #touch [data-hold="hand"] svg,
 +  #hud #touch :is([data-hold="left"],[data-hold="right"]) svg {
 +    width:55%;height:55%;
 +  }
 +  #hud #touch .touchShift { bottom:calc(var(--safeB) + 1.85 * var(--u)) }
-+  #hud .quick button { width:44px;height:44px }
++  #hud .quick { height:51px }
++  #hud .quick button svg { width:1.357rem;height:1.357rem }
++  #hud .quick button { width:51px;height:51px }
 +}
 +@media (pointer:coarse) and (max-width:645px) {
 +  /* Stack handbrake over brake. The pedal column mirrors for lefties. */
 +  #hud[data-size] {
-+    --u:min(calc(var(--room) / 5.1),calc(17vw * var(--size)),calc(20vh * var(--size)),96px);
++    --w:min(var(--u), calc((var(--room) + 8px) / 5.04));
++    --base:min(calc(var(--room) / 5.1),calc(17vw * var(--size)),calc(20vh * var(--size)),96px);
 +  }
-+  #hud #touch .handSlide { width:calc(2.78 * var(--u));height:calc(1.48 * var(--u)) }
-+  #hud #touch button[data-hold="brake"] { width:calc(1.14 * var(--u));height:calc(1.43 * var(--u)) }
-+  #hud #touch button[data-hold="throttle"] { width:calc(1.12 * var(--u));height:calc(1.94 * var(--u)) }
++  #hud #touch :is([data-hold="left"],[data-hold="right"]) { width:calc(1.13 * var(--w)) }
++  #hud #touch .handSlide { width:calc(2.78 * var(--w));height:calc(1.48 * var(--u)) }
++  #hud #touch button[data-hold="brake"] { width:calc(1.14 * var(--w));height:calc(1.43 * var(--u)) }
++  #hud #touch button[data-hold="throttle"] { width:calc(1.12 * var(--w));height:calc(1.94 * var(--u)) }
 +  #hud #touch button[data-hold="hand"] {
-+    position:absolute;left:calc(.07 * var(--u));bottom:calc(1.43 * var(--u) + 7px);
-+    width:var(--u);height:var(--u);
++    position:absolute;left:calc(.07 * var(--w));bottom:calc(1.43 * var(--u) + 7px);
++    width:var(--w);height:var(--u);
 +  }
-+  #hud.leftPedals #touch button[data-hold="hand"] { left:auto;right:calc(.07 * var(--u)) }
++  #hud.leftPedals #touch button[data-hold="hand"] { left:auto;right:calc(.07 * var(--w)) }
 +  #hud #touch .touchShift { bottom:calc(var(--safeB) + 2.7 * var(--u)) }
 +}
 diff --git a/src/hud.js b/src/hud.js
@@ -26975,7 +26986,7 @@ index 87fd9de..ab144ef 100644
        await app.duo.act(name.slice(4),step)
 diff --git a/src/mission.css b/src/mission.css
 new file mode 100644
-index 0000000..a5a26e2
+index 0000000..95ed0ac
 --- /dev/null
 +++ b/src/mission.css
 @@ -0,0 +1,112 @@
@@ -27019,10 +27030,10 @@ index 0000000..a5a26e2
 +#story .target{transform:translate(-50%,-100%);font-size:17px}
 +#story .target svg{display:block;margin:4px auto;width:44px;filter:drop-shadow(0 2px 3px #38152b);animation:point .8s ease-in-out infinite alternate}
 +@media(pointer:coarse){
-+ #story .caption{bottom:calc(min(36vh,192px) + 29px + env(safe-area-inset-bottom))}
++ #story .caption{bottom:calc(min(41.4vh,221px) + 29px + env(safe-area-inset-bottom))}
 +}
 +@media(pointer:coarse) and (max-width:645px){
-+ #story .caption{bottom:calc(min(44vw,52vh,250px) + 32px + env(safe-area-inset-bottom))}
++ #story .caption{bottom:calc(min(50.6vw,59.8vh,288px) + 32px + env(safe-area-inset-bottom))}
 +}
 +#story .outcome{display:none;position:absolute;inset:0;background:linear-gradient(#26000586,#ae081dc9,#1d0007de);pointer-events:auto;align-items:center;justify-content:center;flex-direction:column;text-align:center;backdrop-filter:grayscale(1);animation:appear .55s}
 +#story[data-phase=complete] .outcome{background:linear-gradient(#0a142688,#792750a8,#11091fec)}
@@ -27044,7 +27055,7 @@ index 0000000..a5a26e2
 +#story .caption{transition:opacity .9s}
 +#story[data-phase=callback] .handset{animation:appear .35s}
 +@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
-+ #story .caption{width:min(76vw,540px);font-size:16px;bottom:calc(39vh + 19px + env(safe-area-inset-bottom))}
++ #story .caption{width:min(76vw,540px);font-size:16px;bottom:calc(45vh + 19px + env(safe-area-inset-bottom))}
 +}
 +
 +/* Leave the last camera frame visible through a crimson wash. */
