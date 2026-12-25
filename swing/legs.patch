@@ -1,0 +1,52 @@
+--- a/src/player/figure.js
++++ b/src/player/figure.js
+@@ -111,6 +111,7 @@
+     written[key] = id
+     return id
+   }
++  let hasDenim=false
+   for(let k=0; k<index.count; k+=3) {
+     const a = index.getX(k), b = index.getX(k+1), c = index.getX(k+2)
+     centres.copy(sourcePoints[a]).add(sourcePoints[b]).add(sourcePoints[c]).multiplyScalar(1/3)
+@@ -120,6 +121,41 @@
+     else if(abs(x)>451 && abs(x)-y+z*.5>-515) kind=HAND
+     else if(y>270 && y<952 && abs(x)<220 && z<148) kind=DENIM
+     else continue
++    if(kind===DENIM) hasDenim=true
+     tri(add(a,kind),add(b,kind),add(c,kind))
+   }
++  if(!hasDenim) sewLegs(table)
++}
++
++// The static site's stand-in has the animated skeleton but no scanned
++// trousers. Measurements in the same millimetre space as the shoe cuffs.
++function sewLegs({panel,put,joint,ellipsoid}) {
++  const dye=0x312e54
++  ellipsoid([0,880,-4],[168,106,115],'hip',dye,DENIM,{n:32,m:16})
++  // Height, half width, depth, and fore/aft offset from the bone.
++  const profile=[
++    [203,36,39,0],[224,42,45,0],[237,48,51,-2],[251,44,47,1],
++    [273,50,53,-2],[330,55,62,-9],[388,58,65,-8],[432,54,57,-3],
++    [451,59,60,0],[463,55,56,3],[481,59,62,3],[514,58,65,0],
++    [567,64,75,-4],[645,73,87,-6],[728,82,98,-7],[781,86,103,-8],
++    [836,89,109,-7],[879,89,107,-5],[926,80,93,0],[967,52,59,0],[986,0,0,0]
++  ]
++  for(const side of [-1,1]){
++    const suffix=side>0?'_l':'_r'
++    const thigh='upperleg'+suffix, shin='lowerleg'+suffix, cuff='lowerleg_twist'+suffix
++    const ankle=joint('foot'+suffix), knee=joint(shin), hip=joint(thigh)
++    ankle.x+=side*8
++    panel(28,profile.length-1,(u,v,i,j)=>{
++      const [y,w,d,z]=profile[j], a=u*TAU
++      const low=y<knee.y, from=low?ankle:knee, to=low?knee:hip
++      const axis=from.clone().lerp(to,(y-from.y)/(to.y-from.y))
++      const fold=sin(2*a+j*1.7+side)*smooth(580,430,y)*2
++      const x=w*sin(a)
++      const p=V(axis.x+x,y+fold,axis.z+z+d*cos(a))
++      const pelvis=smooth(790,960,y), upper=smooth(knee.y-62,knee.y+62,y)
++      const twist=1-smooth(226,410,y)
++      const weights=[cuff,twist,shin,1-upper-twist,thigh,upper-pelvis,'hip',pelvis]
++      return put(p,weights,dye,DENIM,[.5,.5],[side*x,y])
++    },{closed:true})
++  }
+ }
