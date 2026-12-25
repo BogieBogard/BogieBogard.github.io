@@ -26527,6 +26527,22 @@ index 219e86c..5fe9cb5 100644
      }
      if(damage>=rupture||w.fatigue>=1||w.treadHeat>=1){
        ruptureWheel(s,w,i,w.treadHeat>=1?'lock':w.fatigue>=1?'puncture':w.abrasion>.34?'rail':'impact',speed,load)
+diff --git a/src/chassis.js b/src/chassis.js
+index fffc358..1079d31 100644
+--- a/src/chassis.js
++++ b/src/chassis.js
+@@ -224,7 +224,10 @@ export function stepChassis(s,input,dt){
+   const desired=mix(kinematic+slipComp+rateComp,manual,low)
+   // The driver can oppose a damaged rack. A fresh tie-rod strike reaches
+   // the wheels even when the wreck has no steering input.
+-  s.steerDemand=clamp((s.wrecked?0:desired)+ride.rack,-cfg.lock,cfg.lock)
++  // Keep fine corrections and cruise unchanged. Add 15% at full manual lock.
++  const reach=auto?1:1+.15*smooth(.5,1,abs(s.angle))
++  const lockLimit=cfg.lock*reach
++  s.steerDemand=clamp((s.wrecked?0:desired*reach)+ride.rack,-lockLimit,lockLimit)
+   s.steer=damp(s.steer,s.steerDemand,19.5,dt)
+   const sd=sin(s.steer),cd=cos(s.steer)
+   const fwdFront=u*cd+(v+a*r)*sd
 diff --git a/src/contact.js b/src/contact.js
 index b3dcd67..cd22a81 100644
 --- a/src/contact.js
@@ -27726,3 +27742,26 @@ index 0000000..05b89b3
 + s.impact(30,1)
 + assert.equal(s.wrecked,true)
 +})
+diff --git a/tests/steering.test.js b/tests/steering.test.js
+new file mode 100644
+index 0000000..eea15c6
+--- /dev/null
++++ b/tests/steering.test.js
+@@ -0,0 +1,17 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {Drive} from '../src/drive.js'
++import {setup,stepChassis} from '../src/chassis.js'
++
++for(const [id,cfg] of setup.entries()){
++  test('manual steering range for car '+id,()=>{
++    for(const turn of [-1,-.5,0,.5,1]){
++      const s=new Drive()
++      s.select(id)
++      s.angle=turn
++      stepChassis(s,{turn},1/120)
++      const expected=cfg.lock*turn*(Math.abs(turn)===1?1.15:1)
++      assert.ok(Math.abs(s.steerDemand-expected)<1e-6)
++    }
++  })
++}
