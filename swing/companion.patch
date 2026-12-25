@@ -35,7 +35,7 @@
 @@ -0,0 +1,157 @@
 +import {Color,Vector3 as V,InstancedMesh,SphereGeometry,MeshBasicMaterial,Object3D} from 'three'
 +
-+// One draw for the courier, scarf and swing line. Local origin is at the hips.
++// One draw for the courier, scarf and four jets. Local origin is at the hips.
 +function courier(scene){
 +  // Manhattan uses custom lighting. Shade the suit in view space for readability.
 +  const material=new MeshBasicMaterial()
@@ -52,9 +52,9 @@
 +  scene.add(mesh)
 +  const partColor=new Color(), part=new Object3D(), up=new V(0,1,0)
 +  const ink=0x242047, gold=0xffae16, coral=0xff5123, ice=0x6affeb
-+  return function pose(p,yaw,time,cling,anchor,hand,flight){
++  return function pose(p,yaw,time,flight,bank,boost){
 +    const c=Math.cos(yaw),s=Math.sin(yaw)
-+    const at=(x,y,z)=>new V(p.x+x*c+z*s,p.y+y,p.z+z*c-x*s)
++    const at=(x,y,z)=>new V(p.x+(x+bank*y)*c+z*s,p.y+y,p.z+z*c-(x+bank*y)*s)
 +    let i=0
 +    function dot(a,w,h,d,color){
 +      part.position.copy(a)
@@ -73,7 +73,15 @@
 +      part.scale.set(w,a.distanceTo(b)*.5+w*.55,w)
 +      stamp(color)
 +    }
-+    const lean=flight*.28, kick=Math.sin(time*5)*flight
++    const lean=flight*.38
++    function jet(origin,side,length){
++      const axis=at(-bank-side*.09,-1,-1.5*flight).sub(p).normalize()
++      const power=length*(.52+.62*flight+.6*boost+.035*Math.sin(time*17+side))
++      const tip=origin.clone().addScaledVector(axis,power)
++      const mid=origin.clone().lerp(tip,.46)
++      limb(origin,mid,.079,0xf4ffff)
++      limb(mid,tip,.046,0x26efff)
++    }
 +    dot(p,.22,.19,.17,ink)
 +    limb(p,at(0,.46,lean),.22,coral)
 +    dot(at(0,.45,lean),.31,.19,.2,gold)
@@ -90,23 +98,21 @@
 +    }
 +    for(const side of [-1,1]){
 +      dot(at(side*.094,.89,lean+.3),.042,.068,.021,ice)
-+      const swing=side*kick
-+      const knee=at(side*(cling?.3:.16),cling?-.24:-.43+flight*.16,cling?.36:.06+flight*.21+swing*.2)
-+      const foot=at(side*.2,cling?-.64:-.85+.29*flight+swing*.13,cling?.36:-.03-.24*flight+swing*.31)
++      const knee=at(side*.15,-.42+.1*flight,.09+side*.045-.24*flight)
++      const foot=at(side*.2,-.83+.32*flight,-.08-.61*flight+side*.06)
 +      limb(at(side*.12,0,0),knee,.123,ink)
 +      limb(knee,foot,.092,ink)
 +      dot(foot,.105,.11,.188,coral)
 +      dot(foot.clone().addScaledVector(up,-.075),.11,.05,.19,gold)
 +      const shoulder=at(side*.24,.49,lean)
-+      const grip=anchor&&side===hand
-+      const palm=grip?shoulder.clone().addScaledVector(anchor.clone().sub(shoulder).normalize(),.73):
-+        cling?at(side*.36,.93,.38):at(side*(.32+.62*flight),-.15+.48*flight,lean-.28*flight-swing*.16)
-+      const elbow=shoulder.clone().lerp(palm,.5).addScaledVector(up,grip?0:-.09)
++      jet(foot.clone().addScaledVector(up,-.1),side,1)
++      const palm=at(side*(.5+.08*Math.sin(time*2)+.16*Math.abs(bank)),-.15,.02-.28*flight)
++      const elbow=shoulder.clone().lerp(palm,.5).addScaledVector(up,-.06)
 +      elbow.z-=.12*c; elbow.x-=.12*s
 +      limb(shoulder,elbow,.1,coral)
 +      limb(elbow,palm,.084,ink)
 +      dot(palm,.095,.11,.095,gold)
-+      if(grip)limb(palm,anchor,.023,0xe7ffff)
++      jet(palm,side,.68)
 +    }
 +    mesh.count=i
 +    mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
@@ -116,109 +122,108 @@
 +export function companion(scene,motor,summit){
 +  const draw=courier(scene), {geo,position:player,velocity:v}=motor
 +  const start=new V().fromArray(summit.position), p=new V(), speed=new V(), course=new V(), nearby=[]
-+  let wait,delay,time,yaw,anchor,hand,phase,flight
++  const accel=new V(), hover=new V()
++  let wait,time,yaw,flight,bank,boost
 +  function reset(){
 +    wait=player.distanceTo(start)<3
-+    time=phase=flight=0; delay=.22; hand=1; anchor=null
++    time=flight=bank=boost=0
 +    speed.setScalar(0)
++    accel.setScalar(0)
 +    yaw=wait?summit.yaw||0:motor.yaw
-+    course.set(Math.sin(yaw),0,Math.cos(yaw))
-+    p.copy(player)
-+    if(wait){
-+      // Trace back from the open avenue to the actual facade below the launch pad.
-+      p.y-=4.5
-+      p.x+=1.5*course.z; p.z-=1.5*course.x
-+      const from=p.clone().addScaledVector(course,-45)
-+      const dist=geo.cast(from,p.clone().addScaledVector(course,12),.05,false)
-+      p.copy(from).addScaledVector(course,dist<57?dist-.36:40)
-+      course.negate()
-+    }else{p.x+=2;p.y+=.94}
-+    draw(p,yaw,time,wait,null,hand,0)
++    course.set(-Math.sin(yaw),0,-Math.cos(yaw))
++    hover.copy(player).addScaledVector(course,6)
++    hover.x-=course.z*2.6
++    hover.z+=course.x*2.6
++    hover.y+=1.65
++    p.copy(hover)
++    draw(p,yaw,time,0,0,0)
 +  }
 +  function step(dt){
-+    const horizontal=Math.hypot(v.x,v.z)
-+    if(wait){
-+      if(player.y>start.y-1.25 && Math.hypot(player.x-start.x,player.z-start.z)<5)return
-+      if((delay-=dt)>0)return
-+      wait=false
-+    }
 +    time+=dt
-+    const moving=Math.min(1,horizontal/9)
-+    flight+=(Math.min(1,moving+Math.abs(v.y)/6)-flight)*dt*6
-+    if(horizontal>1){
++    const horizontal=Math.hypot(v.x,v.z)
++    if(wait&&(player.y<start.y-1.25||Math.hypot(player.x-start.x,player.z-start.z)>5))wait=false
++    if(!wait&&horizontal>1){
 +      const turn=Math.atan2(course.z*v.x-course.x*v.z,course.x*v.x+course.z*v.z)
-+      const angle=Math.atan2(course.x,course.z)+turn*(1-Math.exp(-dt*5))
++      const angle=Math.atan2(course.x,course.z)+turn*(1-Math.exp(-dt*3.4))
 +      course.set(Math.sin(angle),0,Math.cos(angle))
 +    }
 +    const side=new V(course.z,0,-course.x)
 +    const base=player.clone(); base.y+=1
-+    const goal=course.clone().multiplyScalar(2+moving*(8+3*Math.sin(time*1.4)))
-+      .addScaledVector(side,2.5+moving*3.6*Math.sin(time*.86))
-+    goal.y=flight*(1.8-2*Math.cos(time*3.5))+Math.max(-5,Math.min(3,v.y*.15))
-+    const clear=geo.cast(base,base.clone().add(goal),.55,false)
-+    goal.clampLength(0,clear).add(base)
-+    // Follow the predicted point with bounded acceleration, including on reversals.
-+    const desired=goal.sub(p).multiplyScalar(3.8).add(v).clampLength(0,90)
-+    speed.add(desired.sub(speed).multiplyScalar(1-Math.exp(-dt*7)).clampLength(0,dt*145))
++    const moving=Math.min(1,horizontal/12)
++    const goal=course.clone().multiplyScalar(2+moving*(7+2*Math.sin(time*.8)))
++      .addScaledVector(side,-2.6+moving*3.4*Math.sin(time*.64))
++    goal.y=1+moving*(.8+Math.sin(time*1.35))+Math.max(-6,Math.min(4,v.y*.18))
++    goal.clampLength(0,geo.cast(base,base.clone().add(goal),.7,false)).add(base)
++    if(wait)goal.copy(hover).addScaledVector(side,.18*Math.sin(time*1.2))
++    goal.y+=.17*Math.sin(time*2.2)
++
++    // Limit closing speed relative to the player. Ease thrust into turns and braking.
++    const desired=goal.sub(p).multiplyScalar(2.1).clampLength(0,14)
++    if(!wait)desired.add(v)
++    const thrust=desired.sub(speed).multiplyScalar(5).clampLength(0,66)
++    accel.lerp(thrust,1-Math.exp(-dt*10))
++    speed.addScaledVector(accel,dt)
 +    p.addScaledVector(speed,dt)
-+    for(const solid of geo.query(p.x-.45,p.z-.45,p.x+.45,p.z+.45,nearby,p.y-.9,p.y+.9)){
++    for(const solid of geo.query(p.x-.5,p.z-.5,p.x+.5,p.z+.5,nearby,p.y-1.15,p.y+1)){
 +      if(!solid.player)continue
-+      const hit=geo.overlap(solid,p.x,p.z,.45)
++      const hit=geo.overlap(solid,p.x,p.z,.5)
 +      if(!hit)continue
 +      const roof=geo.top(solid,p.x,p.z)
-+      if(p.y>roof-.15){p.y=roof+.91;speed.y=Math.max(0,speed.y)}
-+      else {p.x+=hit.nx*hit.depth;p.z+=hit.nz*hit.depth}
-+    }
-+    if(p.distanceTo(player)>95){p.copy(base);speed.copy(v);anchor=null}
-+    const facing=horizontal<1?Math.atan2(player.x-p.x,player.z-p.z):Math.atan2(speed.x,speed.z)
-+    yaw+=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw))*dt*8
-+    phase-=dt
-+    if(flight<.3||phase<.38||anchor&&anchor.y<p.y+2)anchor=null
-+    if(phase<=0&&flight>.3){
-+      phase=1.8; hand=-hand
-+      for(const sign of [hand,-hand]){
-+        const ray=course.clone().multiplyScalar(17).addScaledVector(side,sign*38)
-+        ray.y=36
-+        const dist=geo.cast(p,p.clone().add(ray),.05,false)
-+        if(dist>6&&dist<ray.length()-.01){
-+          anchor=ray.setLength(dist).add(p);hand=sign;break
-+        }
++      if(p.y>roof-.1){
++        p.y+=Math.min(dt*5,Math.max(0,roof+1.15-p.y))
++        speed.y=Math.max(0,speed.y)
++      }else{
++        const correction=Math.min(hit.depth,dt*18)
++        p.x+=hit.nx*correction;p.z+=hit.nz*correction
++        const inward=Math.min(0,speed.x*hit.nx+speed.z*hit.nz)
++        speed.x-=inward*hit.nx;speed.z-=inward*hit.nz
 +      }
-+      if(!anchor&&motor.action.anchor?.y>p.y+3)anchor=motor.action.anchor.clone()
 +    }
-+    draw(p,yaw,time,false,anchor,hand,flight)
++    const forwardSpeed=Math.hypot(speed.x,speed.z)
++    const facing=forwardSpeed<2?Math.atan2(player.x-p.x,player.z-p.z):Math.atan2(speed.x,speed.z)
++    const ease=1-Math.exp(-dt*4)
++    yaw+=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw))*ease
++    flight+=(Math.min(1,forwardSpeed/26)-flight)*ease
++    bank+=(accel.dot(side)/175-bank)*ease
++    boost+=(Math.min(1,accel.length()/60+Math.max(0,speed.y)/36)-boost)*ease
++    draw(p,yaw,time,flight,bank,boost)
 +  }
 +  return {reset,step,position:p,get waiting(){return wait}}
 +}
 --- /dev/null
 +++ b/test/companion.mjs
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,45 @@
 +import assert from 'node:assert/strict'
 +import {Scene,Vector3} from 'three'
 +import {companion} from '../src/game/companion.js'
 +const scene=new Scene()
 +const position=new Vector3(),velocity=new Vector3()
 +const geo={cast:(a,b)=>Math.min(a.distanceTo(b),40),query:()=>[]}
++let previous=new Vector3()
 +const b=companion(scene,{position,velocity,geo,action:{}},{position:[0,0,0],yaw:0})
 +function run(n){
 +  for(let i=0;i<n;i++){
 +    const old=b.position.clone()
 +    position.addScaledVector(velocity,1/60)
++    const delta=b.position.clone()
 +    b.step(1/60)
++    delta.subVectors(b.position,delta).multiplyScalar(60)
++    assert.ok(delta.distanceTo(previous)<=66/60+1e-7)
++    previous.copy(delta)
 +    assert.ok(old.distanceTo(b.position)<1.51)
 +    assert.ok(scene.children[0].instanceMatrix.array.every(Number.isFinite))
 +  }
 +}
 +b.reset()
 +run(120)
-+assert.ok(b.waiting&&b.position.y<0)
++assert.ok(b.waiting&&b.position.y>1&&b.position.y<2)
 +velocity.z=-29
 +run(120)
 +assert.ok(!b.waiting&&b.position.z<position.z-4)
 +velocity.z=29
 +run(8)
 +assert.ok(b.position.z<position.z)
-+run(150)
++run(292)
 +assert.ok(b.position.z>position.z+4)
 +velocity.setScalar(0)
 +run(160)
@@ -226,3 +231,10 @@
 +position.setScalar(0)
 +b.reset()
 +assert.ok(b.waiting)
++previous.setScalar(0)
++velocity.set(0,-25,0)
++run(120)
++assert.ok(!b.waiting && b.position.y<position.y)
++velocity.set(17,18,0)
++run(240)
++assert.ok(b.position.x>position.x && b.position.y>position.y)
