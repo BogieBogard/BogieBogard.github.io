@@ -26704,7 +26704,7 @@ index 0b9976c..73f180a 100644
      const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38))
      const touch=this.isTouch.matches
 diff --git a/src/main.js b/src/main.js
-index b1a57d1..51c7832 100644
+index b1a57d1..cf92e00 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -20,6 +20,8 @@ import {Menu} from './menu.js'
@@ -26716,7 +26716,25 @@ index b1a57d1..51c7832 100644
  const params=new URLSearchParams(location.search)
  const staging=params.get('test')==='1'
  const canvas=document.getElementById('world')
-@@ -61,6 +63,7 @@ export class Strada {
+@@ -27,7 +29,7 @@ const loader=document.getElementById('load')
+ const saveKey='strada-passo-sera-1'
+ function settings(){
+   const p={
+-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
++    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:2,straleDefault:true,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
+     muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+   }
+@@ -44,6 +46,8 @@ function settings(){
+       else p[key]=clamp(value,0,key==='best'?1e6:1)
+     }
+   }
++  // Older saves automatically stored the original Corsa default. Migrate once.
++  if(!data.straleDefault&&p.car===0)p.car=2
+   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
+   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
+   return p
+@@ -61,6 +65,7 @@ export class Strada {
      this.pacer=new FramePacer()
      this.hud=new HUD(name=>this.action(name))
      this.state=new Drive((type,data)=>this.event(type,data))
@@ -26724,7 +26742,7 @@ index b1a57d1..51c7832 100644
      this.trial=new Trial()
      this.sectors=new SectorBook(staging)
      this.journey=new Journey(staging)
-@@ -95,15 +98,13 @@ export class Strada {
+@@ -95,15 +100,13 @@ export class Strada {
      if(this.prefs.car)await this.select(this.prefs.car)
      else this.applyDesign()
      this.applyPrefs()
@@ -26744,7 +26762,7 @@ index b1a57d1..51c7832 100644
      this.hud.root.hidden=staging&&!params.has('hud')
      if(staging)loader.hidden=true
      else{
-@@ -117,7 +118,7 @@ export class Strada {
+@@ -117,7 +120,7 @@ export class Strada {
        if(staging)this.installStudio()
      }
      if(!staging)requestAnimationFrame(this.frame)
@@ -26753,7 +26771,7 @@ index b1a57d1..51c7832 100644
      addEventListener('pagehide',checkpoint)
      addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
      document.addEventListener('fullscreenchange',()=>{
-@@ -125,8 +126,8 @@ export class Strada {
+@@ -125,8 +128,8 @@ export class Strada {
      })
      document.addEventListener('visibilitychange',()=>{
        if(document.hidden)checkpoint()
@@ -26764,7 +26782,7 @@ index b1a57d1..51c7832 100644
        this.last=0
        this.clearInput()
        this.invalidate()
-@@ -172,7 +173,21 @@ export class Strada {
+@@ -172,7 +175,21 @@ export class Strada {
    invalidate(){this.dirty=true}
    clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.last=0;this.resetStats()}
    resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
@@ -26786,7 +26804,7 @@ index b1a57d1..51c7832 100644
      this.state.difficulty=this.prefs.difficulty
      this.state.reset(distance,mode)
      this.journey.begin(this.state)
-@@ -190,6 +205,13 @@ export class Strada {
+@@ -190,6 +207,13 @@ export class Strada {
      this.audio.bird=3
      this.menu.close()
      this.applyPrefs()
@@ -26800,7 +26818,7 @@ index b1a57d1..51c7832 100644
    }
    async select(id){
      if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
-@@ -244,7 +266,7 @@ export class Strada {
+@@ -244,7 +268,7 @@ export class Strada {
      s.manual=p.gearbox===1
      if(!s.manual)s.request=0
      if(!s.competing)s.difficulty=p.difficulty
@@ -26809,7 +26827,7 @@ index b1a57d1..51c7832 100644
      s.updateTraffic(0)
      this.trial.show(s,p.rival)
      this.audio.apply()
-@@ -297,7 +319,7 @@ export class Strada {
+@@ -297,7 +321,7 @@ export class Strada {
      }
    }
    action(name){
@@ -26818,7 +26836,7 @@ index b1a57d1..51c7832 100644
      const s=this.state,p=this.prefs
      if(name==='pause'||name==='photo'){
        this.audio.cue('confirm')
-@@ -358,6 +380,7 @@ export class Strada {
+@@ -358,6 +382,7 @@ export class Strada {
      if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
      if(type==='pilot')this.audio.cue(data?'confirm':'back')
      if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
@@ -26826,7 +26844,7 @@ index b1a57d1..51c7832 100644
      if(type==='finish'){
        if(s.pair){this.menu.show('duoFinish');return}
        if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
-@@ -400,10 +423,12 @@ export class Strada {
+@@ -400,10 +425,12 @@ export class Strada {
      const s=this.state,g=this.game
      const seconds=this.last?(now-this.last)*.001:0
      this.last=now
@@ -26840,7 +26858,7 @@ index b1a57d1..51c7832 100644
        !input.brake&&!input.hand&&!input.throttle&&!input.turn
      const still=!!this.menu.page||parked||this.duo.locked
      if(this.still!==still){
-@@ -420,11 +445,16 @@ export class Strada {
+@@ -420,11 +447,16 @@ export class Strada {
          if(this.step<budget)break
          this.step-=budget
          s.tick(input)
@@ -26859,7 +26877,7 @@ index b1a57d1..51c7832 100644
        this.input.feedback.flush(now)
        if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
        const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started
-@@ -454,11 +484,18 @@ export class Strada {
+@@ -454,11 +486,18 @@ export class Strada {
      const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
      try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
      finally{if(measure)this.workTimer.end()}
