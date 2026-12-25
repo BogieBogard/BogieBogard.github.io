@@ -26544,9 +26544,18 @@ index fffc358..1079d31 100644
    const sd=sin(s.steer),cd=cos(s.steer)
    const fwdFront=u*cd+(v+a*r)*sd
 diff --git a/src/contact.js b/src/contact.js
-index b3dcd67..cd22a81 100644
+index b3dcd67..661bb2f 100644
 --- a/src/contact.js
 +++ b/src/contact.js
+@@ -1,7 +1,7 @@
+ import {lineup} from './motor.js'
+ import {setup} from './chassis.js'
+ import {impactRide} from './ride.js'
+-import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
++import {extraLane,LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
+ 
+ const {sin,cos,hypot,abs,max,min,sign,PI}=Math
+ export const WRECK_DELTA_V=15
 @@ -81,7 +81,14 @@ function local(a,x,y,nx,ny){
  // bumper hit spreads through the crash structure. Rear and mid-engine cars
  // protect the powertrain better against nose impacts than rear intrusions.
@@ -26574,7 +26583,7 @@ index b3dcd67..cd22a81 100644
    const alongA=x*nx+y*ny,alongB=bx*nx+by*ny
    const kT=im+alongA*alongA*a.ii+alongB*alongB*ib
    const kNT=crossA*alongA*a.ii+crossB*alongB*ib
-@@ -258,7 +268,17 @@ export function vehicleContact(player,traffic,isPlayer=true){
+@@ -258,14 +268,24 @@ export function vehicleContact(player,traffic,isPlayer=true){
    if(abs(player.d-traffic.d)>5.49||abs(player.l-traffic.l)>5.07)return
    const a=proxy(player,isPlayer),b=proxy(traffic,false)
    const hit=faceContact(a,b)
@@ -26593,6 +26602,14 @@ index b3dcd67..cd22a81 100644
  }
  
  export function roadWidth(d,side,rails){
+   const deck=blend(d,bridges,6)
+   const tunnel=blend(d,tunnels,7)
+   const ordinary=side<0?RAIL-.033:PAVE+.135
+-  return ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
++  return extraLane(d)+ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
+ }
+ export function barrierContact(s,isPlayer=true,rails=s.rails){
+   const side=s.l<0?-1:1
 diff --git a/src/drive.js b/src/drive.js
 index 884f06b..6383451 100644
 --- a/src/drive.js
@@ -27248,10 +27265,275 @@ index 0000000..c9706f3
 +    this.el.remove()
 +  }
 +}
+diff --git a/src/placards.js b/src/placards.js
+index 48a7698..6bea969 100644
+--- a/src/placards.js
++++ b/src/placards.js
+@@ -1,7 +1,7 @@
+ // Compact panels prepared by Blender. The front and the galvanized back
+ // have opposite winding, so even near a distant sun we draw only one face.
+ import {Vector3} from 'three'
+-import {roadPoint} from './route.js'
++import {roadsidePoint as roadPoint} from './route.js'
+ import {mountingHeight} from './sign-sites.js'
+ import {kits} from './sign-kits.js'
+ import {atlasSize,faces} from './sign-layout.js'
+diff --git a/src/rail-repair.js b/src/rail-repair.js
+index cae4365..585d722 100644
+--- a/src/rail-repair.js
++++ b/src/rail-repair.js
+@@ -1,4 +1,4 @@
+-import {heading,roadPoint,RAIL,clamp} from './route.js'
++import {heading,roadsidePoint as roadPoint,RAIL,clamp} from './route.js'
+ 
+ // The worker packets are pristine. Only allocate private buffers for
+ // sections which have actually received a dent. Deform on the CPU so the
+diff --git a/src/ride.js b/src/ride.js
+index 35b25e9..0cd7ab7 100644
+--- a/src/ride.js
++++ b/src/ride.js
+@@ -2,7 +2,7 @@ import {nearestJoint} from './bays.js'
+ import {newCasing,stepCasing} from './casing.js'
+ import {shoulderContact} from './road-detail.js'
+ import {resetRotors,resetWing} from './thermals.js'
+-import {bridges,clamp,mix,noise,ranges,smooth} from './route.js'
++import {extraLane,bridges,clamp,mix,noise,ranges,smooth} from './route.js'
+ 
+ const {abs,exp,max,min}=Math
+ // Nominal speed at which a *deep* film starts to lift an unloaded tread.
+@@ -125,18 +125,20 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
+     const previous=abs(w.d-d)<1.5?w.d:d
+     w.d=d
+     w.l=l
+-    const lane=abs(l)
+-    w.shoulder=smooth(3.71,4.36,lane)
++    const lane=abs(l),extra=extraLane(d),margin=lane-extra
++    w.shoulder=smooth(3.71,4.36,margin)
+     edge=max(edge,w.shoulder)
+     // Continuous white edge and the short centre dashes. A 150 mm tread
+     // footprint rounds the raised paint and its lower wet friction.
+     const dash=abs(((d+5)%9+9)%9-4.5)
+-    w.paint=1-smooth(.019,.151,abs(lane-3.937))+
+-      (1-smooth(.019,.151,lane))*(1-smooth(1.63,1.78,dash))
++    const split=smooth(.45,1.55,extra),broken=1-smooth(1.63,1.78,dash)
++    w.paint=max(1-smooth(.019,.151,abs(margin-3.937)),
++      (1-smooth(.019,.151,lane))*mix(broken,1,split),
++      (1-smooth(.019,.151,abs(lane-3.937)))*split*broken)
+     const sample=sampler?sampler(l,d):0
+     w.puddle=Number.isFinite(sample)?clamp(sample,0,1)*wet:0
+     w.film=wet>0?mix(w.film,w.puddle,w.puddle>w.film?join:shed):0
+-    w.stud=lane>3.86?shoulderContact(previous,d,l,w):0
++    w.stud=margin>3.86?shoulderContact(previous,d,Math.sign(l)*margin,w):0
+     // At speed a continuous pool can support part of the footprint. A
+     // lightly loaded or deflating tyre clears it less readily. A damp
+     // road without standing water never produces this extra loss.
+diff --git a/src/road.js b/src/road.js
+index 4ba5588..3253a04 100644
+--- a/src/road.js
++++ b/src/road.js
+@@ -9,7 +9,7 @@ import {signAt} from './sign-sites.js'
+ import {erect,finishKit} from './placards.js'
+ import {cuts} from './scatter.js'
+ import {tunnelLampColors} from './tunnels-light.js'
+-import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
++import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,extraLane,roadPoint as physicalPoint,roadsidePoint as roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
+ 
+ const V=T.Vector3
+ const zinc=[.302,.314,.322], black=[.071,.068,.064], concrete=[.507,.478,.421], dark=[.137,.148,.157]
+@@ -56,11 +56,11 @@ export class Batch {
+       center:sphere.center.toArray(),radius:sphere.radius}
+   }
+ }
+-function strip(b,xs,start,end,step,point){
++function strip(b,xs,start,end,step,point,paved=false){
+   const n=xs.length
+   for(let d=start;d<=end;d+=step){
+     for(let i=0;i<n;i++){
+-      const index=b.vertex(point(d,xs[i]),xs[i],d)
++      const index=b.vertex(point(d,xs[i]),paved?xs[i]+Math.sign(xs[i])*extraLane(d):xs[i],d)
+       if(i&&d>start)b.quad(index-n-1,index-n,index,index-1)
+     }
+   }
+@@ -178,8 +178,8 @@ function crownNormals(packet){
+   const {uv,normal}=packet
+   for(let i=0;i<uv.length;i+=2){
+     const l=uv[i],d=uv[i+1],a=heading(d)
+-    roadPoint(d-1,l,0,p)
+-    roadPoint(d+1,l,0,q)
++    physicalPoint(d-1,l,0,p)
++    physicalPoint(d+1,l,0,q)
+     q.sub(p)
+     edge.set(Math.cos(a),bank(d)-.00234*l,Math.sin(a))
+     edge.cross(q).normalize().toArray(normal,i*1.5)
+@@ -214,7 +214,7 @@ export function roadData(start){
+   const data=[]
+   const b=new Batch(),hill=new Batch(),road=new Batch(),sig=new Batch()
+   b.contour=[]
+-  strip(road,[-4.585,-3.96,-2.36,0,2.36,3.96,4.585],start,end,2,(d,l)=>roadPoint(d,l,-.00117*l*l))
++  strip(road,[-4.585,-3.96,-2.36,0,2.36,3.96,4.585],start,end,2,(d,l)=>physicalPoint(d,l+Math.sign(l)*extraLane(d),-.00117*l*l),true)
+   // Paint lamp tint into the vertices across each tunnel threshold. The
+   // road ahead already has its own exposure when viewed through a portal.
+   for(let d=start;d<=end;d+=2){
+@@ -223,7 +223,9 @@ export function roadData(start){
+     const seam=span&&nearestJoint(span,d)===d
+     const rgb=t?tunnelLampColors[tunnels.indexOf(t)]:black
+     const weight=t?smooth(-3,4,Math.min(d-t[0],t[1]-d)):0
+-    for(let i=0;i<7;i++)road.tone.push(seam?-1:rgb[0]*weight,rgb[1]*weight,rgb[2]*weight)
++    // Negative blue carries the interpolated widening outside lit tunnels.
++    const width=extraLane(d)
++    for(let i=0;i<7;i++)road.tone.push(seam?-1:rgb[0]*weight,rgb[1]*weight,rgb[2]*weight-width)
+   }
+   for(const s of [-1,1]){
+     const offsets=cuts.slice()
+diff --git a/src/roadworks.js b/src/roadworks.js
+index 593cceb..1877807 100644
+--- a/src/roadworks.js
++++ b/src/roadworks.js
+@@ -1,5 +1,5 @@
+ import {Vector3} from 'three'
+-import {bank,bridges,heading,RAIL,ranges,roadPoint,terrainHeight} from './route.js'
++import {bank,bridges,heading,RAIL,ranges,roadsidePoint as roadPoint,terrainHeight} from './route.js'
+ import {signAt} from './sign-sites.js'
+ import {roadHardware,metalTones} from './road-hardware.js'
+ import {drainAt,drainLane,studAt,buttonLane} from './road-detail.js'
+diff --git a/src/route.js b/src/route.js
+index b225eda..4f03c1b 100644
+--- a/src/route.js
++++ b/src/route.js
+@@ -122,9 +122,26 @@ export function direction(d,target=new Vector3()){
+   const a=heading(d)
+   return target.set(Math.sin(a),grade(d),-Math.cos(a)).normalize()
+ }
++// Open stretches only. Each shoulder moves out one lane over 110 m.
++export const passingSections=[[6240,7010],[13320,13980],[20040,20560],[21970,22480]]
++export function extraLane(d){
++  for(const [start,end] of passingSections){
++    if(d<=start)return 0
++    if(d<end)return 3.6*smooth(0,110,Math.min(d-start,end-d))
++  }
++  return 0
++}
++// Road furniture is surveyed relative to the original pavement edge.
++// Moving objects continue to use absolute roadPoint coordinates.
++function setback(d,l){
++  return Math.sign(l)*extraLane(d)*smooth(3,3.8,Math.abs(l))*(1-smooth(10,32,Math.abs(l)))
++}
++export function roadsidePoint(d,l=0,h=0,target){
++  return roadPoint(d,l+setback(d,l),h,target)
++}
+ export function sidePoint(d,l,h=0,target=new Vector3()){
+   const limited=clamp(l,-32,32)
+-  roadPoint(d,limited,h,target)
++  roadsidePoint(d,limited,h,target)
+   target.x+=l-limited
+   return target
+ }
+@@ -185,7 +202,7 @@ export function terrainHeight(d,l){
+   const village=blend(d,towns,32)
+   const wood=blend(d,forests,76)
+   const cliff=blend(d,tunnels,35)
+-  const gradeBias=bank(d)*clamp(l,-32,32)
++  const gradeBias=bank(d)*(clamp(l,-32,32)+setback(d,l))
+   let height
+   if(l>0){
+     const strength=.87+.31*Math.cos(d*.021)+.56*noise(d/83,15)
+diff --git a/src/scatter.js b/src/scatter.js
+index 7570af4..7e5b5a1 100644
+--- a/src/scatter.js
++++ b/src/scatter.js
+@@ -2,7 +2,7 @@ import {Matrix4,Quaternion,Euler,Vector3 as V} from 'three'
+ import {signPocket} from './sign-sites.js'
+ import {cascadeClearing} from './falls-site.js'
+ import {streamStone} from './creek.js'
+-import {drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
++import {drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadsidePoint as roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
+ 
+ import {cuts} from './verge-ground.js'
+ import {underplant} from './underplant.js'
+diff --git a/src/sign-sites.js b/src/sign-sites.js
+index ed6e73b..ec16dc3 100644
+--- a/src/sign-sites.js
++++ b/src/sign-sites.js
+@@ -1,6 +1,6 @@
+ // Passo Sera route survey. Distances are even so each fixture belongs to
+ // exactly one road strip, including at a streaming boundary.
+-import {LENGTH,STAGE,roadPoint,curve,heading,bridges,towns,tunnels,altitude,terrainHeight,ranges,clamp} from './route.js'
++import {LENGTH,STAGE,roadsidePoint as roadPoint,curve,heading,bridges,towns,tunnels,altitude,terrainHeight,ranges,clamp} from './route.js'
+ import {socketHeight} from './verge-ground.js'
+ import {shortRun,tunnelCell} from './sign-layout.js'
+ 
+diff --git a/src/surface.js b/src/surface.js
+index 26456fd..f3e9d09 100644
+--- a/src/surface.js
++++ b/src/surface.js
+@@ -96,6 +96,9 @@ void main(){
+   float dist=length(v);
+   v/=dist;
+   float lane=abs(coord.x);
++  float extra=max(0.,-paint.b);
++  float margin=lane-extra;
++  float split=smoothstep(.45,1.55,extra);
+   float d=coord.y;
+   vec2 uv=vec2(coord.x,d);
+   if(passId>1.5){
+@@ -104,7 +107,7 @@ void main(){
+     vec4 chipTex=texture2D(chip,uv*.213);
+     vec4 rainTex=texture2D(weather,uv*vec2(.087,.071));
+     vec3 pavement=vec3(.305,.3,.296)+(chipTex.b-.5)*.212;
+-    float mark=step(abs(lane-3.937),.057)+step(lane,.057)*step(abs(mod(d+5.,9.)-4.5),1.71);
++    float mark=step(abs(margin-3.937),.057)+step(lane,.057)*mix(step(abs(mod(d+5.,9.)-4.5),1.71),1.,split)+split*step(abs(lane-3.937),.057)*step(abs(mod(d+5.,9.)-4.5),1.71);
+     pavement+=vec3(.349,.332,.312)*mark;
+     pavement*=1.-rainTex.g*.378*damp;
+     pavement*=bounce*.974+keyLight*.379*surfaceLight(P,norm);
+@@ -122,8 +125,8 @@ void main(){
+   float fine=(rock.b-.5)*.8+(grit.b-.5)*.58;
+   float large=(top.r-.5)*.55+(shape.z-.5)*.45;
+   float grain=large+fine;
+-  float shoulder=smoothstep(3.63,4.52,lane+.19*grain);
+-  float sideGutter=smoothstep(3.85,4.334,lane+grain*.07);
++  float shoulder=smoothstep(3.63,4.52,margin+.19*grain);
++  float sideGutter=smoothstep(3.85,4.334,margin+grain*.07);
+   float laneWear=.5+.5*sin(lane*3.59+.3+shape.x*.49);
+   float wear=smoothstep(.03,1.,laneWear)*smoothstep(.19,.62,lane)*(1.-shoulder);
+   float inside=max(paint.r,max(paint.g,paint.b));
+@@ -147,9 +150,10 @@ void main(){
+   float fw=max(.002,fwidth(coord.x));
+   float broken=1.-smoothstep(1.692,1.72+fwidth(d),abs(mod(d+5.,9.)-4.5));
+   float x=lane+grain*.008;
+-  float edge=1.-smoothstep(.049-fw*.52,.06+fw*.54,abs(x-3.937));
++  float edge=1.-smoothstep(.049-fw*.52,.06+fw*.54,abs(x-extra-3.937));
+   float stripe=1.-smoothstep(.05-fw*.45,.062+fw*.57,x);
+-  float lines=max(edge,stripe*broken);
++  float divider=1.-smoothstep(.049-fw*.52,.06+fw*.54,abs(x-3.937));
++  float lines=max(edge,max(stripe*mix(broken,1.,split),divider*broken*split));
+   lines*=smoothstep(-.44,-.16,fine+.41*large-top.a*.57);
+   base=mix(base,vec3(.812,.79,.719)+grain*.29,lines*.83);
+   // Depth and footprint of the deck combs are tied to the same bay
+@@ -193,9 +197,9 @@ void main(){
+     puddle*=1.-bed;
+     moisture=mix(moisture,.21,bed);
+   }
+-  float seal=1.-smoothstep(.006,.015,abs(x-4.106));
++  float seal=1.-smoothstep(.006,.015,abs(x-extra-4.106));
+   base*=1.-.15*seal;
+-  float occlusion=1.-.44*smoothstep(3.96,4.588,lane)-.109*shoulder;
++  float occlusion=1.-.44*smoothstep(3.96,4.588,margin)-.109*shoulder;
+   float ao;
+   vec3 artificial=localLight(P,playerPos,playerDir,brakePower,max(inside,lampsOn),grain,lampOutput[0],ao);
+   if(crashLight.w>0.){
 diff --git a/src/traffic.js b/src/traffic.js
-index 03edda0..a078f98 100644
+index 03edda0..a125a63 100644
 --- a/src/traffic.js
 +++ b/src/traffic.js
+@@ -3,7 +3,7 @@ import {resetRace,stepRace} from './race.js'
+ import {paint} from './motor.js'
+ import {setup,damp} from './chassis.js'
+ import {barrierContact,vehicleContact} from './contact.js'
+-import {LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
++import {extraLane,LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
+ 
+ const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
+ const ahead=984,behind=660
 @@ -38,6 +38,7 @@ function stream(s,start){
    s.nextTrafficPlan=0
  }
@@ -27269,7 +27551,19 @@ index 03edda0..a078f98 100644
        const gap=(lead.d-t.d)*direction
        if(gap<=0||gap>82)continue
        const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
-@@ -254,6 +255,134 @@ function moveCar(t,dt){
+@@ -137,7 +138,10 @@ function plan(s){
+       lane=max(lane,2.426)
+     }
+     t.targetSpeed=target
+-    t.targetLane=lane*direction
++    // Slower traffic keeps right. Look ahead through the closing taper
++    // so steering lag does not carry a car into the guardrail.
++    const outside=t.desired<20.5?min(extraLane(t.d),extraLane(t.d+direction*t.speed*2.6)):0
++    t.targetLane=(lane+outside)*direction
+   }
+ }
+ function passCandidate(s,blocked,grip){
+@@ -254,6 +258,134 @@ function moveCar(t,dt){
    t.travel+=t.speed*dt
    if(t.d< -91||t.d>LENGTH+38)t.active=false
  }
@@ -27343,7 +27637,7 @@ index 03edda0..a078f98 100644
 +    const holding=s.time<t.pressUntil
 +    const phase=(s.time-s.chase.started)%6
 +    const flank=holding?t.sidePress:second
-+    const room=s.l>.45&&s.l<2.65&&!s.traffic.some(a=>
++    const room=s.l>.45&&s.l<2.65+extraLane(s.d)&&!s.traffic.some(a=>
 +      !a.pursuer&&a.active&&(flank||a.sign>0)&&a.d>s.d-7&&a.d<s.d+(a.sign<0?72+s.vel:s.vel>36?10+s.vel:12+max(0,s.vel-a.speed)*.8))
 +    const attacking=s.vel>7&&!s.wrecked&&abs(s.yaw)<.22&&
 +      s.d<(following?lead:t).passAt-max(65,s.vel*2.6)&&(!lead.passing||!following)
@@ -27404,7 +27698,7 @@ index 03edda0..a078f98 100644
  export function updateTraffic(s,dt){
    if(s.competing)return stepRace(s,dt)
    const near=s.nearby
-@@ -280,11 +409,13 @@ export function updateTraffic(s,dt){
+@@ -280,11 +412,13 @@ export function updateTraffic(s,dt){
    if(dt===0||s.time>=s.nextTrafficPlan){
      s.nextTrafficPlan=s.time+.094
      maintain(s)
@@ -27419,6 +27713,18 @@ index 03edda0..a078f98 100644
      const gap=t.d-s.d
      if(abs(gap)>462)continue
      for(const other of near){
+diff --git a/src/verge-ground.js b/src/verge-ground.js
+index 60cd2c4..9bfe7b9 100644
+--- a/src/verge-ground.js
++++ b/src/verge-ground.js
+@@ -1,6 +1,6 @@
+ // Distances (m) from the centreline at which the shoulder is triangulated.
+ // Terrain, placement and the route map use these same survey stations.
+-import {altitude,bank,bridges,groundPoint,heading,ranges,roadPoint,smooth} from './route.js'
++import {altitude,bank,bridges,groundPoint,heading,ranges,roadsidePoint as roadPoint,smooth} from './route.js'
+ 
+ export const cuts=[4.235,4.54,4.97,5.57,6.24,7.19,8.35,9.43,11.02,13.43,16.58,20.64,25.9,32,36.4,41,46.6,53,59.7,66,71,79.7,88,97,108.5,121,135,150.5,167,182,202,331,468]
+ const {sin,cos,abs,min,max}=Math
 diff --git a/src/voices.js b/src/voices.js
 new file mode 100644
 index 0000000..502fb19
@@ -27741,6 +28047,57 @@ index 0000000..05b89b3
 + assert.equal(s.wrecked,false)
 + s.impact(30,1)
 + assert.equal(s.wrecked,true)
++})
+diff --git a/tests/passing.test.js b/tests/passing.test.js
+new file mode 100644
+index 0000000..63ada46
+--- /dev/null
++++ b/tests/passing.test.js
+@@ -0,0 +1,45 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {roadData} from '../src/road.js'
++import {roadWidth} from '../src/contact.js'
++import {extraLane,passingSections,roadPoint,bridges,tunnels,towns,CHUNK} from '../src/route.js'
++import {Drive} from '../src/drive.js'
++import {updateTraffic} from '../src/traffic.js'
++
++test('pavement, shader and barriers agree throughout passing sections',()=>{
++  for(const [start,end] of passingSections){
++    assert.equal(extraLane(start),0)
++    assert.equal(extraLane(end),0)
++    assert.equal(extraLane((start+end)/2),3.6)
++    for(const [a,b] of [...bridges,...tunnels,...towns])assert.ok(end<a||start>b)
++    for(let chunk=start-start%CHUNK;chunk<end;chunk+=CHUNK){
++      const {position,uv,tone}=roadData(chunk).find(x=>x.name==='road').packet
++      for(let i=0;i<uv.length/2;i+=7){
++        const d=uv[i*2+1],width=extraLane(d)
++        assert.ok(Math.abs(width+tone[i*3+2])<.001)
++        for(const side of [-1,1]){
++          const j=(i+(side>0?6:0))*3
++          const p=roadPoint(d,side*(4.585+width))
++          assert.ok(Math.hypot(p.x-position[j],p.z-position[j+2])<.003)
++          assert.ok(Math.abs(roadWidth(d,side)-roadWidth(0,side)-width)<.001)
++        }
++      }
++    }
++  }
++})
++
++test('traffic in both directions takes the outside lane and merges',()=>{
++  const s=new Drive()
++  s.reset(20200,'drive')
++  s.l=0
++  const outer=new Set(),merged=new Set()
++  for(let i=0;i<4800;i++){
++    s.time+=1/120
++    updateTraffic(s,1/120)
++    for(const t of s.nearby){
++      if(Math.abs(t.l)>5&&extraLane(t.d)>3)outer.add(t)
++      if(outer.has(t)&&!extraLane(t.d)&&Math.abs(t.l)<3&&!t.wrecked)merged.add(t.sign)
++    }
++  }
++  assert.equal(merged.size,2)
 +})
 diff --git a/tests/steering.test.js b/tests/steering.test.js
 new file mode 100644
