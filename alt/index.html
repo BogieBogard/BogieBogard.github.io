@@ -1,48 +1,312 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Matthew Bogard — Bay Drive</title>
-<link rel="icon" href="/favicon/favicon.ico">
-<style>
-*{box-sizing:border-box}body{margin:0;color:#17373b;background:#faf8ef;font:16px Arial,sans-serif}canvas{display:block;position:fixed;inset:0;touch-action:none}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{border:none;background:none;padding:0}header,footer,#intro,#tip,#stop{position:fixed;z-index:2}header,footer{left:4%;right:4%;display:flex;align-items:center;gap:22px;font-size:14px;font-weight:600}header{top:max(24px,env(safe-area-inset-top))}footer{bottom:max(24px,env(safe-area-inset-bottom));justify-content:space-between}header strong{margin-right:auto;letter-spacing:-2px;font-size:25px}header strong span{color:#ed6039}header a:hover,button:hover{text-decoration:underline}
-#intro{top:16%;width:100%;text-align:center;pointer-events:none;transition:opacity .45s,transform .6s}small,#tip,#place{font:600 11px monospace;letter-spacing:.16em;text-transform:uppercase}small{color:#a64729}h1,h2{font:normal clamp(43px,8vw,108px)/1 Georgia,serif;letter-spacing:-.069em;margin:12px 0}h1 i{font-weight:normal}#intro p{font-size:clamp(14px,1.4vw,20px);margin:0;letter-spacing:-.02em}
-#tip,#stop{bottom:14%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
-#tip button,#stop{background:#153d40;color:white;border-radius:32px;padding:16px 24px;font:600 15px Arial;letter-spacing:0;box-shadow:0 6px 22px #10333728}
-#tip div{margin-top:14px;font-size:10px;letter-spacing:.08em}
-.play #intro{opacity:0;transform:translateY(-24px)}.play #tip,[hidden]{display:none!important}
-.play header,.play footer{color:#102f33;background:#fffdf0e8;padding:9px 15px;border-radius:26px;font-size:13px}.play header strong{font-size:21px}
-#stick{pointer-events:none;position:fixed;width:94px;height:94px;background:#fffb;border-radius:50%;transform:translate(-50%,-50%);z-index:4}#stick b{display:block;background:#168a87;width:40px;height:40px;border-radius:100%;margin:27px}
-dialog{background:#fcfaf1;color:inherit;border:0;width:min(580px,94vw);padding:32px;max-height:88dvh;border-radius:18px}dialog::backdrop{background:#102f3999}dialog button{float:right;font-size:26px}h2{font-size:42px;margin-bottom:24px}article{border-top:1px solid #17373b33;padding:18px 0}h3{margin:0;font-size:20px;letter-spacing:-.04em}article p{margin:7px 0 0;line-height:1.48}dialog a{color:#006963;text-decoration:underline}#back{font-size:14px;float:none;margin-bottom:18px}
-@media(max-width:580px){header,footer{gap:14px;font-size:13px}#intro{top:19%}h1{font-size:12vw}#place{font-size:9px}dialog{padding:23px}#tip{bottom:14%}}
-@media(max-height:540px){#intro{top:19%}h1{font-size:9vh;margin:5px}#tip{bottom:6%}#tip div{display:none}#tip button{padding:10px 18px}footer{bottom:8px}header{top:8px}}
-</style>
-<canvas id="city" aria-label="Drive through a miniature San Francisco"></canvas>
-<header><strong>MB<span>.</span></strong><button id="work">View portfolio</button><a href="mailto:matthewkbogard@gmail.com">Contact →</a></header>
-<section id="intro"><small>San Francisco &nbsp; / &nbsp; Bay Drive</small><h1>Matthew <i>Bogard</i></h1><p>Senior Full-Stack Engineer</p></section>
-<section id="tip"><button id="go" disabled>Preparing the drive…</button><div id="help">Or drag to drive freely</div></section>
-<button id="stop" hidden></button>
-<footer><span id="place">37°46′ N &nbsp; 122°25′ W</span><button id="tour" hidden>Pause</button><button id="reset" hidden>Restart</button><button id="audio">Sound off</button></footer>
-<div id="stick" hidden><b></b></div>
-<dialog id="panel"><button aria-label="Close" onclick="panel.close()">×</button><small>Matthew Bogard</small><h2>Selected work</h2>
-<button id="back" hidden>← All work</button>
-<article><h3>Agentic reasoning</h3><p>I built and shipped an agentic reasoning model in March 2024.</p></article>
-<article><h3>Cloud architecture</h3><p>AWS Certified Solutions Architect – Associate, earned in 2021. My cloud work includes deployment pipelines and infrastructure on AWS.</p></article>
-<article><h3>Revenue systems</h3><p>I owned a consumer finance revenue API end to end, handling over $2B in annual traffic and payments across cards, loans and banking.</p></article>
-<article><h3>Payments & reliability</h3><p>I’ve shipped payment systems in financial services, government technology and healthcare.</p></article>
-<article><h3>Platform engineering</h3><p>I build shared services and developer tools that help teams ship faster.</p></article>
-<article><h3>Full-stack development</h3><p>React interfaces, REST APIs, authentication, SQL data models and caching. My personal projects include interactive census data exploration and election maps.</p></article>
-<article><h3>Playable experiments</h3><p><a href="/gta/">Coastal drive →</a> &nbsp; <a href="/swing/">Swingverse →</a></p></article>
-<article><a href="https://github.com/BogieBogard/">GitHub →</a> · <a href="mailto:matthewkbogard@gmail.com">Email Matthew →</a><p><small>Skyline from <a href="https://data.sfgov.org/d/ynuv-fyni">DataSF</a> · PDDL · <a href="THREE-LICENSE.txt">Three.js</a></small></p></article></dialog>
-<script>
-const entries=[...document.querySelectorAll('article')]
-function openWork(index){
- entries.forEach((e,i)=>e.hidden=index!=null&&index!==i&&i!==7)
- back.hidden=index==null
- if(!panel.open)panel.showModal()
- panel.scrollTop=0
-}
-work.onclick=back.onclick=()=>openWork()
-</script>
-<script type="module" src="bay.js"></script>
+<head>
+    <meta charset="UTF-8">
+    <title>Matthew Bogard · San Francisco</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicons (matched to bogiebogard.io's MB mark) -->
+    <link rel="icon" type="image/x-icon" href="/alt/favicon/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/alt/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/alt/favicon/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/alt/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="/alt/favicon/site.webmanifest">
+    <meta name="msapplication-config" content="/alt/favicon/browserconfig.xml">
+    <meta name="theme-color" content="#00152c">
+
+    <!-- Space Grotesk for every numeral and the panel heading, Space Mono for
+         uppercase system labels, Hanken Grotesk for body copy — the same three
+         faces the 2D site uses. Numerals are deliberately NOT mono. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&family=Space+Grotesk:wght@400;500&family=Space+Mono:wght@400;700&display=swap">
+
+    <!-- Critical inline CSS: the real stylesheet arrives with the app, so without
+         this the page paints white with unstyled, left-justified menu text for a
+         frame. This holds the world's own backdrop and the branded loader on it
+         until the scene is ready. -->
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #00152c; overflow: hidden; }
+
+        /* Hide the HUD chrome until the experience actually starts, then fade it
+           in with the world (World.setReveal adds is-started). Not is-ready,
+           which fires when loading finishes: that put a pause button and a
+           running clock over the landing screen, where there is nothing yet to
+           pause and nothing being timed. */
+        body:not(.is-started) .hud-time,
+        body:not(.is-started) .pause-button { opacity: 0; pointer-events: none; }
+        .hud-time, .pause-button { transition: opacity 0.5s ease 0.15s; }
+
+        /* Full-screen loader shown over everything until the scene is ready.
+           It paints the landing frame it is standing in front of, so the fade at
+           the end of loading lifts the spinner off the world rather than cutting
+           from a flat dark rectangle to a lit one.
+
+           Two rows and a ramp, which is all the landing frame is: the floor's
+           near edge across the bottom, the sky above its far edge across the
+           top, and perspective in between. Sampled from the built landing screen
+           at the default Midnight theme -- these are its floor corners after the
+           lighting rig has tinted them, NOT the raw palette in World/index.js,
+           which is a stop darker. The framing is resolution-independent, so one
+           set of numbers serves a phone and a monitor alike; measured mean error
+           against the real frame is ~3.5/255 per channel.
+
+           `the loading screen matches the world behind it` in regressions.spec.mjs
+           re-measures this, so change the default theme or the time of day and
+           the suite says so rather than leaving a seam nobody notices. */
+        #app-loading {
+            position: fixed; inset: 0; z-index: 100;
+            background: linear-gradient(to right, #373f6f 0%, #27396c 25%, #1a4585 50%, #10529a 75%, #11529a 100%);
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.6s ease;
+        }
+        /* The sky, held solid over the top quarter and gone by three quarters
+           down, where the floor's own gradient stops changing. The stops between
+           are the perspective curve, solved from the measured centre column: the
+           ground gains brightness fastest right below the horizon. Without a
+           mask this layer covers the whole screen and the loader is flat dark
+           again -- which is exactly what it was before, so old browsers land
+           somewhere sensible. */
+        #app-loading::before {
+            content: "";
+            position: absolute; inset: 0;
+            background: linear-gradient(to right, #001021 0%, #001021 25%, #00152c 50%, #001934 75%, #001934 100%);
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 33%, rgba(0, 0, 0, 0.53) 42%, rgba(0, 0, 0, 0.37) 50%, rgba(0, 0, 0, 0.24) 58%, rgba(0, 0, 0, 0.11) 67%, rgba(0, 0, 0, 0) 75%);
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 33%, rgba(0, 0, 0, 0.53) 42%, rgba(0, 0, 0, 0.37) 50%, rgba(0, 0, 0, 0.24) 58%, rgba(0, 0, 0, 0.11) 67%, rgba(0, 0, 0, 0) 75%);
+        }
+        /* Positioned, because the backdrop's ::before is and paints first:
+           static content would end up underneath it.
+
+           The spinner inside positions itself against its nearest positioned
+           ancestor, so it gets a box of its own rather than centring on the
+           viewport -- that is what lets the label sit under it instead of on
+           top of it. 44px is the spinner proper; its outer ring is 49px and
+           overflows by 2.5px a side, which the gap below absorbs. */
+        .app-loading__inner {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center; gap: 26px;
+        }
+        .app-loading__spinner { position: relative; width: 44px; height: 44px; }
+        /* Space Mono, tracked and uppercase: the same treatment every system
+           label on the site gets (see .pause-label). Cyan is the spinner's own
+           accent, so the two read as one object. */
+        .app-loading__label {
+            margin: 0;
+            font-family: 'Space Mono', ui-monospace, monospace;
+            font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+            color: #38bdf8;
+        }
+        /* All three dots are always in the line and only their opacity moves, so
+           nothing reflows as they light up. The first is lit throughout: the
+           count is cumulative -- one, two, three -- and the drop back to one is
+           the reset. */
+        .app-loading__dots span { opacity: 0.18; }
+        .app-loading__dots span:nth-child(1) { opacity: 1; }
+        /* One ellipsis per inner-ring revolution: the ring turns in 1150ms and
+           the three dots dial up in thirds of that, 383ms a beat, so the count
+           restarts on the same frame the ring closes its circle. The outer ring
+           (2300ms) therefore gets exactly two cycles per turn. Change one of
+           these numbers and the other two have to follow. */
+        .app-loading__dots span:nth-child(2) { animation: loading-dot-2 1150ms linear infinite; }
+        .app-loading__dots span:nth-child(3) { animation: loading-dot-3 1150ms linear infinite; }
+        @keyframes loading-dot-2 {
+            0%, 33.33% { opacity: 0.18; }
+            38%, 100%  { opacity: 1; }
+        }
+        @keyframes loading-dot-3 {
+            0%, 66.66% { opacity: 0.18; }
+            71.33%, 100% { opacity: 1; }
+        }
+        /* Nothing here carries meaning that the static text does not, so when
+           motion is unwelcome the dots simply sit there lit. */
+        @media (prefers-reduced-motion: reduce) {
+            .app-loading__dots span { animation: none; opacity: 1; }
+        }
+        /* Whirlpool spinner — shared with the 2D portfolio (/portfolio/) for a
+           consistent loading motif, recolored for the dark background here
+           (light rings + cyan accent instead of the 2D site's black-on-white). */
+        .cssload-whirlpool,
+        .cssload-whirlpool::before,
+        .cssload-whirlpool::after {
+            position: absolute; top: 50%; left: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-left-color: #38bdf8;
+            border-radius: 874px;
+        }
+        .cssload-whirlpool {
+            margin: -22px 0 0 -22px; height: 44px; width: 44px;
+            animation: cssload-rotate 1150ms linear infinite;
+        }
+        .cssload-whirlpool::before {
+            content: ""; margin: -20px 0 0 -20px; height: 38px; width: 38px;
+            animation: cssload-rotate 1150ms linear infinite;
+        }
+        .cssload-whirlpool::after {
+            content: ""; margin: -25px 0 0 -25px; height: 49px; width: 49px;
+            animation: cssload-rotate 2300ms linear infinite;
+        }
+        @keyframes cssload-rotate { 100% { transform: rotate(360deg); } }
+        body.is-ready #app-loading { opacity: 0; pointer-events: none; }
+    </style>
+
+    <!-- Shared ambient-music player (also included by /portfolio/) so the
+         background track carries across between the game and the 2D site. -->
+    <script src="/alt/ambient.js" defer></script>
+
+    <style>
+    #app-loading { background:#fbfaf5!important;color:#364653!important } #app-loading::before,.app-loading__spinner {display:none!important} .app-loading__label{color:#364653!important} body:not(.driving) .hud-time {opacity:0!important} .on-paper .bay-drive, .on-paper .hud-time,.on-paper .pause-button {filter:invert(1)}
+    </style>
+  <script type="module" crossorigin src="/alt/assets/index-0hnTjgB2.js"></script>
+  <link rel="modulepreload" crossorigin href="/alt/assets/BufferGeometryUtils-Bea-Ouxf.js">
+  <link rel="stylesheet" crossorigin href="/alt/assets/index-BIHOoS7R.css">
+</head>
+<body>
+
+    <!-- The label says what the wait is for. A recruiter landing here has no way
+         to know a blank dark screen is fetching a 3D world rather than failing,
+         and three seconds of unexplained spinner is where people leave. The dots
+         are decoration on top of that sentence, so they are hidden from screen
+         readers rather than read out as changing text. -->
+    <div id="app-loading" role="status" aria-live="polite">
+        <div class="app-loading__inner">
+            <div class="app-loading__spinner"><div class="cssload-whirlpool"></div></div>
+            <p class="app-loading__label">Matthew Bogard<span class="app-loading__dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
+        </div>
+    </div>
+
+    <canvas class="canvas js-canvas"></canvas>
+
+    <!-- HUD. One shape on every device: the run time as bare text over the world,
+         and one pause button holding every setting. The settings gear, its panel,
+         the chase-timer panel and the 2D-site link all folded into this. -->
+    <div class="hud-time js-hud-time">
+        <div class="hud-time__row">
+            <span class="hud-time__current js-hud-current">0.0s</span>
+            <span class="hud-time__best js-hud-best">BEST 0.0s</span>
+        </div>
+        <div class="hud-time__notice js-hud-notice"></div>
+    </div>
+
+    <button class="pause-button js-pause-button" type="button" aria-label="Pause" title="Pause (Esc)">
+        <span class="pause-button__bar"></span>
+        <span class="pause-button__bar"></span>
+    </button>
+
+    <div class="pause js-pause" aria-hidden="true">
+        <div class="pause__scrim js-pause-scrim"></div>
+        <div class="pause-panel js-pause-panel" role="dialog" aria-modal="true" aria-label="Paused">
+            <div class="pause-panel__header">
+                <span class="pause-panel__title">Paused</span>
+                <span class="pause-panel__time js-pause-time">0.0s &middot; BEST 0.0s</span>
+            </div>
+            <div class="pause-panel__body">
+                <div class="pause-col pause-col--theme">
+                    <section class="pause-section">
+                        <div class="pause-label">Theme</div>
+                        <!-- Swatches are built from the live theme table so rift
+                             palettes earned at runtime appear here too. -->
+                        <div class="pause-swatches js-pause-themes"></div>
+                        <div class="pause-current js-pause-theme-name"></div>
+                    </section>
+                </div>
+                <div class="pause-col pause-col--vehicle">
+                    <!-- Both of these need the car, which only exists once the
+                         experience starts; PauseMenu unhides them then. -->
+                    <section class="pause-section js-pause-vehicle-section" hidden>
+                        <div class="pause-label">Vehicle</div>
+                        <div class="pause-chips js-pause-vehicles"></div>
+                        <div class="pause-credit js-pause-vehicle-credit"></div>
+                    </section>
+                    <section class="pause-section js-pause-speed-section" hidden>
+                        <div class="pause-row">
+                            <span class="pause-label">Car Speed</span>
+                            <span class="pause-value js-pause-speed-value">1.00&times;</span>
+                        </div>
+                        <div class="pause-slider">
+                            <div class="pause-slider__track">
+                                <div class="pause-slider__fill js-pause-speed-fill"></div>
+                            </div>
+                            <input class="pause-slider__input js-pause-speed" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Car speed">
+                        </div>
+                    </section>
+                </div>
+                <div class="pause-col pause-col--toggles">
+                    <section class="pause-section">
+                        <div class="pause-row">
+                            <span class="pause-label">Chase</span>
+                            <div class="pause-toggle js-pause-chase">
+                                <button class="pause-toggle__button" type="button" data-value="on">On</button>
+                                <button class="pause-toggle__button" type="button" data-value="off">Off</button>
+                            </div>
+                        </div>
+                        <!-- Directly under the Chase switch, because it is that
+                             switch's dial: the one thing left of the tuning
+                             bench the chaser AI shipped behind. The five
+                             per-feature toggles it sat with are gone -- they
+                             existed to answer "which of these is fun", that
+                             got answered, and they are now just five ways to
+                             make the game worse. The flags still exist in
+                             ChaseBrain for the perf rig's A/B; they are simply
+                             no longer read from storage, so a value left off
+                             during testing cannot outlive the bench. -->
+                        <div class="pause-row js-pause-difficulty-row">
+                            <span class="pause-label">Chaser Bot Difficulty</span>
+                            <span class="pause-value js-pause-difficulty-value">0.60&times;</span>
+                        </div>
+                        <div class="pause-slider js-pause-difficulty-slider">
+                            <div class="pause-slider__track">
+                                <div class="pause-slider__fill js-pause-difficulty-fill"></div>
+                            </div>
+                            <input class="pause-slider__input js-pause-difficulty" type="range" min="0.4" max="1.4" step="0.05" value="0.6" aria-label="Chaser bot difficulty">
+                        </div>
+                        <div class="pause-row">
+                            <span class="pause-label">Music</span>
+                            <div class="pause-toggle js-pause-music">
+                                <button class="pause-toggle__button" type="button" data-value="on">On</button>
+                                <button class="pause-toggle__button" type="button" data-value="off">Off</button>
+                            </div>
+                        </div>
+                        <div class="pause-credit">
+                            &ldquo;Warm Spot&rdquo; &middot; Bosnow &middot; Music from Uppbeat
+                        </div>
+                        <!-- CC BY 4.0 requires the author be credited wherever the
+                             work is shown. The grass tufts are trimmed out of it;
+                             see src/models/grass/README.md. -->
+                        <div class="pause-credit">
+                            Foliage &middot; &ldquo;Low Poly Rocks, Hills, Trees&rdquo; &middot; cengizhaneren &middot; CC BY 4.0
+                        </div>
+                        <div class="pause-credit">
+                            Flowers &middot; &ldquo;grass&rdquo; &middot; Georgeous &middot; Sketchfab Standard
+                        </div>
+                    </section>
+                </div>
+                <div class="pause-panel__footer">
+                    <!-- Portrait stacks every section into one column, so most of
+                         the panel is below the fold with nothing saying so. This is
+                         the affordance: a chevron riding the fade at the foot of
+                         the scroller, shown only while there is more to reach.
+                         Decorative — the sections it points at are reachable by
+                         scroll, Tab and screen reader without it. -->
+                    <div class="pause-scroll-hint js-pause-scroll-hint" aria-hidden="true">
+                        <svg viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 8 8l6.5-6.5"/></svg>
+                    </div>
+                    <button class="pause-resume js-pause-resume" type="button">Resume</button>
+                    <a class="pause-2d" href="/portfolio/">View 2D site &#8599;</a>
+                    <div class="pause-version js-build-version"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rift chrome. Each rift builds its own HUD panel into the body; these are
+         the pieces every world shares. -->
+    <div class="rift-prompt js-rift-prompt">Drive through the rift</div>
+    <div class="rift-banner js-rift-banner"></div>
+    <div class="rift-flash js-rift-flash"></div>
+    <div class="rift-danger js-rift-danger"></div>
+
+    </div>
+
+</body>
 </html>
