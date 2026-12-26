@@ -314,7 +314,7 @@ const stops=[
 const route=new T.CatmullRomCurve3([[0,0],[0,-100],[0,-167],[0,-186],[6,-192],[36,-192],[87,-192],[96,-184],[96,-116],[96,-68],[89,-60],[0,-60],[-40,-60],[-48,-67],[-48,-155],[-48,-186],[-42,-192],[-10,-192]].map(([x,z])=>new V(x,0,z)),false,'catmullrom',.16)
 route.arcLengthDivisions=1500
 const length=route.getLength(),keys=new Set()
-let compression=1,x=0,z=0,yaw=0,view=0,speed=0,t=0,travel=0,path=0,auto=false,active=false,pointer=null,steer=0,gas=0,last=0,paused=false,ac,gain,osc
+let compression=1,x=0,z=0,yaw=0,view=0,speed=0,t=0,travel=160,path=0,auto=false,active=false,pointer=null,steer=0,gas=0,last=0,paused=false,ac,gain,osc
 const go=$('go'),tour=$('tour'),stop=$('stop'),stick=$('stick')
 function begin(guided){
  if(!active){active=true;document.body.className='play';tour.hidden=$('reset').hidden=false}
