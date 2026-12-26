@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Matthew Bogard — Bay Drive</title>
+<link rel="icon" href="/favicon/favicon.ico">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#17373b;background:#faf8ef;font:16px Arial,sans-serif}canvas{display:block;position:fixed;inset:0;touch-action:none}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{border:none;background:none;padding:0}header,footer,#intro,#tip,#stop{position:fixed;z-index:2}header,footer{left:4%;right:4%;display:flex;align-items:center;gap:22px;font-size:14px;font-weight:600}header{top:max(24px,env(safe-area-inset-top))}footer{bottom:max(24px,env(safe-area-inset-bottom));justify-content:space-between}header strong{margin-right:auto;letter-spacing:-2px;font-size:25px}header strong span{color:#ed6039}header a:hover,button:hover{text-decoration:underline}
+#intro{top:16%;width:100%;text-align:center;pointer-events:none;transition:opacity .45s,transform .6s}small,#tip,#place{font:600 11px monospace;letter-spacing:.16em;text-transform:uppercase}small{color:#a64729}h1,h2{font:normal clamp(43px,8vw,108px)/1 Georgia,serif;letter-spacing:-.069em;margin:12px 0}h1 i{font-weight:normal}#intro p{font-size:clamp(14px,1.4vw,20px);margin:0;letter-spacing:-.02em}
+#tip,#stop{bottom:14%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+#tip button,#stop{background:#153d40;color:white;border-radius:32px;padding:16px 24px;font:600 15px Arial;letter-spacing:0;box-shadow:0 6px 22px #10333728}
+#tip div{margin-top:14px;font-size:10px;letter-spacing:.08em}
+.play #intro{opacity:0;transform:translateY(-24px)}.play #tip,[hidden]{display:none!important}
+.play header,.play footer{color:#102f33;background:#fffdf0e8;padding:9px 15px;border-radius:26px;font-size:13px}.play header strong{font-size:21px}
+#stick{pointer-events:none;position:fixed;width:94px;height:94px;background:#fffb;border-radius:50%;transform:translate(-50%,-50%);z-index:4}#stick b{display:block;background:#168a87;width:40px;height:40px;border-radius:100%;margin:27px}
+dialog{background:#fcfaf1;color:inherit;border:0;width:min(580px,94vw);padding:32px;max-height:88dvh;border-radius:18px}dialog::backdrop{background:#102f3999}dialog button{float:right;font-size:26px}h2{font-size:42px;margin-bottom:24px}article{border-top:1px solid #17373b33;padding:18px 0}h3{margin:0;font-size:20px;letter-spacing:-.04em}article p{margin:7px 0 0;line-height:1.48}dialog a{color:#006963;text-decoration:underline}#back{font-size:14px;float:none;margin-bottom:18px}
+@media(max-width:580px){header,footer{gap:14px;font-size:13px}#intro{top:19%}h1{font-size:12vw}#place{font-size:9px}dialog{padding:23px}#tip{bottom:14%}}
+@media(max-height:540px){#intro{top:19%}h1{font-size:9vh;margin:5px}#tip{bottom:6%}#tip div{display:none}#tip button{padding:10px 18px}footer{bottom:8px}header{top:8px}}
+</style>
+<canvas id="city" aria-label="Drive through a miniature San Francisco"></canvas>
+<header><strong>MB<span>.</span></strong><button id="work">View portfolio</button><a href="mailto:matthewkbogard@gmail.com">Contact →</a></header>
+<section id="intro"><small>San Francisco &nbsp; / &nbsp; Bay Drive</small><h1>Matthew <i>Bogard</i></h1><p>Senior Full-Stack Engineer</p></section>
+<section id="tip"><button id="go" disabled>Preparing the drive…</button><div id="help">Or drag to drive freely</div></section>
+<button id="stop" hidden></button>
+<footer><span id="place">37°46′ N &nbsp; 122°25′ W</span><button id="tour" hidden>Pause</button><button id="reset" hidden>Restart</button><button id="audio">Sound off</button></footer>
+<div id="stick" hidden><b></b></div>
+<dialog id="panel"><button aria-label="Close" onclick="panel.close()">×</button><small>Matthew Bogard</small><h2>Selected work</h2>
+<button id="back" hidden>← All work</button>
+<article><h3>Agentic reasoning</h3><p>I built and shipped an agentic reasoning model in March 2024.</p></article>
+<article><h3>Cloud architecture</h3><p>AWS Certified Solutions Architect – Associate, earned in 2021. My cloud work includes deployment pipelines and infrastructure on AWS.</p></article>
+<article><h3>Revenue systems</h3><p>I owned a consumer finance revenue API end to end, handling over $2B in annual traffic and payments across cards, loans and banking.</p></article>
+<article><h3>Payments & reliability</h3><p>I’ve shipped payment systems in financial services, government technology and healthcare.</p></article>
+<article><h3>Platform engineering</h3><p>I build shared services and developer tools that help teams ship faster.</p></article>
+<article><h3>Full-stack development</h3><p>React interfaces, REST APIs, authentication, SQL data models and caching. My personal projects include interactive census data exploration and election maps.</p></article>
+<article><h3>Playable experiments</h3><p><a href="/gta/">Coastal drive →</a> &nbsp; <a href="/swing/">Swingverse →</a></p></article>
+<article><a href="https://github.com/BogieBogard/">GitHub →</a> · <a href="mailto:matthewkbogard@gmail.com">Email Matthew →</a><p><small>Skyline from <a href="https://data.sfgov.org/d/ynuv-fyni">DataSF</a> · PDDL · <a href="THREE-LICENSE.txt">Three.js</a></small></p></article></dialog>
+<script>
+const entries=[...document.querySelectorAll('article')]
+function openWork(index){
+ entries.forEach((e,i)=>e.hidden=index!=null&&index!==i&&i!==7)
+ back.hidden=index==null
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0
+}
+work.onclick=back.onclick=()=>openWork()
+</script>
+<script type="module" src="bay.js"></script>
+</html>
