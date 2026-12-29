@@ -55,9 +55,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 @media (prefers-reduced-motion: reduce) { #m i.o { display: none; } }
 #h {
   position: absolute; left: 50%; bottom: max(9vh, calc(env(safe-area-inset-bottom) + 20px)); transform: translateX(-50%); margin: 0;
-  padding: 10px 17px; border-radius: 8px; background: #030c14b8; font-size: 14px; width: max-content; max-width: 92vw; text-align: center;
+  width: min(92vw, 690px); text-align: center; text-wrap: balance;
+  /* The same words as on the boat and in the chase. */
+  color: #fff; font: 750 clamp(17px, 2.4vw, 25px)/1.2 system-ui, sans-serif; letter-spacing: -.025em;
+  text-shadow: 0 2px 3px #000, 0 0 8px #000; -webkit-text-stroke: 2.7px #100d19; paint-order: stroke fill;
   pointer-events: none; opacity: 0; transition: opacity 1s .8s;
 }
+#h b { color: #ff68ac; font-weight: 900; }
 .g #h { opacity: 1; }
 .q #h { opacity: 0; transition-delay: 0s; }
 #u {
@@ -84,7 +88,7 @@ body.x { background: #000; }
   <div id="p"><b id="b"></b></div><p id="s"></p>
   <p id="c0">Underwater world: Abyssal Garden by Maksymilian Dendura</p>
 </div>
-<p id="h">Hold and drag to swim. Swim up to the boat.</p>
+<p id="h">Hold and drag to swim. When you’re done, swim to the surface to re-enter the <b>boat.</b></p>
 <button id="u" type="button">↑ Boat</button>
 <script>
 // The boat page holds this one in a frame. Opened by itself, it links back to the boat.
