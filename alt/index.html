@@ -101,10 +101,21 @@ for (const button of document.querySelectorAll('[data-film]')) button.onclick = 
 film.querySelector('[data-close]').onclick = () => film.close()
 film.onclick = (event) => event.target === film && film.close()
 film.onclose = () => intro.pause()
-const still = matchMedia('(prefers-reduced-motion: reduce)')
-for (const loop of document.querySelectorAll('video[loop]')) {
-  const move = () => (still.matches ? loop.pause() : loop.play().catch(() => {}))
-  still.onchange = move
+// Footage plays only while it is on screen, and never when the device asks for less motion.
+const still = matchMedia('(prefers-reduced-motion: reduce)'), seen = new Map()
+const move = () => seen.forEach((on, loop) => (on && !still.matches ? loop.play().catch(() => {}) : loop.pause()))
+const watch = new IntersectionObserver((list) => {
+  for (const { target, isIntersecting } of list) seen.set(target, isIntersecting && (!target.matches('.rough') || target.closest('.dark') !== null))
+  move()
+})
+for (const loop of document.querySelectorAll('video[loop]')) watch.observe(loop)
+still.onchange = move
+const weather = document.querySelector('[data-weather]')
+if (weather) weather.onclick = () => {
+  const dark = document.querySelector('.day').classList.toggle('dark'), rough = document.querySelector('.rough')
+  weather.textContent = dark ? 'Calm the sea' : 'Bring on the storm'
+  rough.preload = 'auto'
+  seen.set(rough, dark)
   move()
 }
 </script>
