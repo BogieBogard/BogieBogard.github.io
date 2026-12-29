@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MBogard.com</title>
+<meta name="description" content="Matthew Bogard, Senior Full Stack Engineer. Email me, watch a 50 second intro, or play my portfolio as a game.">
+<link rel="icon" href="/favicon/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+img,video{display:block;max-width:100%}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#film{width:min(1100px,94vw);max-width:none;padding:0;border:0;background:none;overflow:visible}
+#film::backdrop{background:#05080ce6}
+#film video{width:100%;aspect-ratio:16/9;background:#000;border-radius:6px}
+#film button{display:block;margin:14px auto 0;min-height:46px;padding:0 26px;border:0;border-radius:30px;background:#fff;color:#10151c;font-weight:600}
+#chooser{position:fixed;z-index:9;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;padding:3px;border-radius:30px;background:#10151c;color:#fff;font:500 14px/1 system-ui,sans-serif}
+#chooser span{padding:0 6px 0 12px}
+#chooser a{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;text-decoration:none}
+#chooser a[aria-current]{background:#fff;color:#10151c;font-weight:700}
+
+body{background:#08505f;color:#14283f;font:400 18px/1.45 Gabarito,system-ui,sans-serif}
+.harbor{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:hidden}
+.scene{position:absolute;inset:0;z-index:-1;width:100%;height:calc(100% - 64px)}
+.foam{fill:none;stroke:#e9fbf6;stroke-width:5;stroke-linecap:round;opacity:.8}
+.hello{padding:clamp(70px,7vh,84px) max(4vw,20px) 0}
+.hello h1{font-size:clamp(50px,7.4vw,116px);font-weight:800;line-height:.9;letter-spacing:-.045em}
+.hello p{margin-top:12px;font-size:clamp(20px,1.9vw,27px);font-weight:500}
+.deck{padding:0 max(4vw,20px) max(16px,env(safe-area-inset-bottom));color:#fff}
+.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1240px;margin:0 auto}
+.stops>*{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:20px 24px 22px;border:0;border-radius:22px;background:#fffaf0;color:#14283f;text-align:left;text-decoration:none}
+.stops h2{font-size:26px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.stops p{margin-bottom:12px}
+.stops .play{background:#d2392a;color:#fff}
+.go{margin-top:auto;display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border:0;border-radius:30px;background:#14283f;color:#fff;font-weight:600;text-decoration:none}
+.go:hover{background:#2a4767}
+.play .go{background:#fff;color:#14283f}
+.play .go:hover{background:#ffe2b8}
+.pair{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+.pair button{background:none;color:#14283f;box-shadow:inset 0 0 0 2px #14283f}
+.pair button:hover{background:#14283f1a}
+.also{display:flex;flex-wrap:wrap;justify-content:center;gap:0 26px;padding-top:8px}
+.also a{padding:10px 0;text-underline-offset:4px}
+@media(max-width:820px){.hello{padding-bottom:310px}.stops{grid-template-columns:minmax(0,1fr);gap:12px}.scene{bottom:auto;height:700px}.birds{display:none}.harbor{background:#08505f}}
+@media(max-height:760px) and (min-width:821px){.hello{padding-top:24px;display:flex;align-items:baseline;gap:20px}.hello h1{font-size:54px}.hello p{margin:0}.isle{transform:scale(.76);transform-origin:280px 570px}.birds{display:none}}
+@media(prefers-reduced-motion:no-preference){.rock{animation:rock 5s ease-in-out infinite alternate;transform-origin:735px 640px}.w1{animation:drift 9s ease-in-out infinite alternate}.w2{animation:drift 7s ease-in-out infinite alternate-reverse}}
+@keyframes rock{from{transform:rotate(-2.4deg) translateY(5px)}to{transform:rotate(2deg) translateY(-7px)}}
+@keyframes drift{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
+</style>
+</head>
+<body>
+<main class="harbor">
+<svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc56b"/><stop offset="1" stop-color="#ffe9c4"/></linearGradient>
+<linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a9aa3"/><stop offset="1" stop-color="#0d7785"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M-300-600H1800V600H-300Z"/>
+<circle cx="985" cy="330" r="150" fill="#fff6dd"/>
+<g fill="#fff6e4"><path d="M120 250C128 226 158 220 176 234C190 206 236 208 246 238C270 230 292 240 294 260H112C108 256 112 252 120 250Z"/><path d="M1180 170C1190 142 1228 136 1246 154C1264 122 1318 126 1328 162C1352 156 1374 168 1374 186H1172C1168 180 1172 172 1180 170Z"/></g>
+<path fill="#f2b98d" d="M-300 548C-160 500-60 470 60 486S250 440 360 470 520 540 640 548H-300Z"/>
+<path fill="#eaa67f" d="M860 548C960 520 1040 486 1130 494S1260 452 1370 470 1560 500 1800 548Z"/>
+<g class="isle"><path fill="#3d7a52" d="M120 566C150 520 200 494 262 490S390 510 436 566Z"/><path fill="#2f6345" d="M262 490C320 488 390 510 436 566H300C312 540 296 512 262 490Z"/><path fill="#e8c08a" d="M92 572C150 552 400 552 470 572Z"/>
+<path fill="#fff" d="M246 494L254 360H292L300 494Z"/><path fill="#d9dfe2" d="M278 360H292L300 494H282Z"/><path fill="#d8412f" d="M252 392H294L296 424H250ZM248 456H298L300 488H246Z"/><path fill="#a92c20" d="M279 392H294L296 424H280ZM281 456H298L300 488H282Z"/>
+<path fill="#1f3a52" d="M246 352H300V362H246Z"/><path fill="#ffdc73" d="M256 326H290V352H256Z"/><path fill="#1f3a52" d="M271 326H275V352H271ZM250 326L273 300L296 326Z"/>
+<path fill="#fff" d="M330 520H388V556H330Z"/><path fill="#d9dfe2" d="M366 520H388V556H366Z"/><path fill="#d8412f" d="M322 522L359 494L396 522Z"/><path fill="#1f3a52" d="M342 534H354V556H342Z"/></g>
+<g class="town"><path fill="#4b8a5a" d="M1060 566C1100 500 1180 462 1264 470S1420 510 1480 566Z"/><path fill="#397049" d="M1264 470C1340 472 1430 512 1480 566H1310C1330 530 1310 494 1264 470Z"/><path fill="#e8c08a" d="M1030 572C1100 552 1440 552 1520 572Z"/>
+<path fill="#f4a03c" d="M1120 506H1160V558H1120Z"/><path fill="#fff" d="M1160 490H1204V558H1160Z"/><path fill="#e8604a" d="M1204 512H1246V558H1204Z"/><path fill="#ffd98c" d="M1246 498H1292V558H1246Z"/><path fill="#fff" d="M1292 516H1330V558H1292Z"/>
+<path fill="#a93b2a" d="M1114 508L1140 488L1166 508ZM1154 492L1182 470L1210 492ZM1198 514L1225 494L1252 514ZM1240 500L1269 478L1298 500ZM1287 518L1311 500L1335 518Z"/>
+<path fill="#1f3a52" d="M1134 520H1146V534H1134ZM1172 504H1181V518H1172ZM1186 504H1195V518H1186ZM1174 534H1190V558H1174ZM1218 526H1230V540H1218ZM1258 512H1267V526H1258ZM1273 512H1282V526H1273ZM1262 538H1276V558H1262ZM1305 530H1317V544H1305Z"/></g>
+<path fill="#3bb3b2" d="M-300 562H1800V900H-300Z"/>
+<path fill="#fff6dd" opacity=".75" d="M900 572H1070L1050 578H925ZM930 588H1040L1022 594H946ZM950 606H1016L1002 612H960Z"/>
+<g class="w1"><path fill="url(#deep)" d="M-300 640C-237 640 -216 620 -174 620S-122 640 -90 640C-27 640 -6 614 36 614S88 640 120 640C183 640 204 626 246 626S298 640 330 640C393 640 414 620 456 620S508 640 540 640C603 640 624 614 666 614S718 640 750 640C813 640 834 626 876 626S928 640 960 640C1023 640 1044 620 1086 620S1138 640 1170 640C1233 640 1254 614 1296 614S1348 640 1380 640C1443 640 1464 626 1506 626S1558 640 1590 640C1653 640 1674 620 1716 620S1768 640 1800 640C1863 640 1884 614 1926 614S1978 640 2010 640C2073 640 2094 626 2136 626S2188 640 2220 640V900H-300Z"/><path class="foam" d="M-229 628C-208 620 -195 620 -174 620S-140 629 -128 636M-19 624C2 614 15 614 36 614S70 626 82 635M191 631C212 626 225 626 246 626S280 632 292 637M401 628C422 620 435 620 456 620S490 629 502 636M611 624C632 614 645 614 666 614S700 626 712 635M821 631C842 626 855 626 876 626S910 632 922 637M1031 627C1052 620 1065 620 1086 620S1120 629 1132 636M1241 624C1262 614 1275 614 1296 614S1330 626 1342 635M1451 631C1472 626 1485 626 1506 626S1540 632 1552 637M1661 627C1682 620 1695 620 1716 620S1750 629 1762 636M1871 624C1892 614 1905 614 1926 614S1960 626 1972 635M2081 631C2102 626 2115 626 2136 626S2170 632 2182 637"/></g>
+<g class="boat"><g class="rock">
+<path fill="none" stroke="#1f3a52" stroke-width="5" stroke-linecap="round" d="M722 428V322M694 350H750M722 330L640 462M722 330L872 458"/><path fill="#d8412f" d="M724 322L768 334L724 348Z"/>
+<path fill="#1f3a52" d="M646 430H798L812 444H634Z"/><path fill="#fffaf0" d="M642 444H804L818 524H634Z"/><path fill="#dfe3dd" d="M770 444H804L818 524H778Z"/>
+<path fill="#5cc3d4" d="M656 456H688V490H656ZM700 456H732V490H700ZM744 456H768V490H744ZM782 456H797L803 490H784Z"/><path fill="#b7ebf0" d="M656 474L674 456H684L656 484ZM700 474L718 456H728L700 484Z"/>
+<path fill="#d8412f" d="M548 508H826C862 508 896 494 926 474C918 540 892 592 846 632H600C570 604 552 560 548 508Z"/><path fill="#ab2c20" d="M556 560C660 580 820 578 912 536C898 576 876 606 846 632H600C580 614 564 590 556 560Z"/>
+<path fill="#fffaf0" d="M546 502H826C864 502 898 488 928 468L925 484C894 504 862 517 828 517H548Z"/><g fill="#1f3a52"><circle cx="630" cy="546" r="13"/><circle cx="700" cy="548" r="13"/><circle cx="770" cy="546" r="13"/></g><g fill="#9fe0e8"><circle cx="630" cy="546" r="7"/><circle cx="700" cy="548" r="7"/><circle cx="770" cy="546" r="7"/></g>
+<circle cx="592" cy="486" r="17" fill="none" stroke="#f4a03c" stroke-width="10"/>
+<path fill="#f4a03c" d="M846 484C846 460 858 450 868 450S888 462 886 480ZM856 452L858 438L866 448ZM872 448L880 438L881 453Z"/><circle cx="862" cy="460" r="2.6" fill="#1f3a52"/><circle cx="874" cy="460" r="2.6" fill="#1f3a52"/>
+</g></g>
+<g class="w2"><path fill="#0b6675" d="M-300 664C-219 664 -192 627 -138 627S-70 664 -30 664C51 664 78 644 132 644S200 664 240 664C321 664 348 637 402 637S470 664 510 664C591 664 618 627 672 627S740 664 780 664C861 664 888 644 942 644S1010 664 1050 664C1131 664 1158 637 1212 637S1280 664 1320 664C1401 664 1428 627 1482 627S1550 664 1590 664C1671 664 1698 644 1752 644S1820 664 1860 664C1941 664 1968 636 2022 636S2090 664 2130 664V900H-300Z"/><path class="foam" d="M-208 641C-181 627 -165 627 -138 627S-95 644 -79 657M62 652C89 644 105 644 132 644S175 653 191 660M332 647C359 637 375 637 402 637S445 649 461 659M602 641C629 627 645 627 672 627S715 644 731 657M872 652C899 644 915 644 942 644S985 653 1001 660M1142 647C1169 637 1185 637 1212 637S1255 649 1271 659M1412 641C1439 627 1455 627 1482 627S1525 644 1541 657M1682 652C1709 644 1725 644 1752 644S1795 653 1811 660M1952 647C1979 636 1995 636 2022 636S2065 649 2081 658"/></g>
+<g class="w3"><path fill="#08505f" d="M-300 728C-198 728 -164 703 -96 703S-11 728 40 728C142 728 176 696 244 696S329 728 380 728C482 728 516 683 584 683S669 728 720 728C822 728 856 703 924 703S1009 728 1060 728C1162 728 1196 696 1264 696S1349 728 1400 728C1502 728 1536 683 1604 683S1689 728 1740 728C1842 728 1876 703 1944 703S2029 728 2080 728C2182 728 2216 696 2284 696S2369 728 2420 728V900H-300Z"/></g>
+<path fill="#08505f" d="M-300 726H1800V1700H-300Z"/>
+<g class="birds" fill="none" stroke="#1f3a52" stroke-width="5" stroke-linecap="round"><path d="M520 300Q536 284 550 300Q564 284 580 300M604 262Q616 250 628 262Q640 250 652 262"/></g>
+</svg>
+<div class="hello">
+<h1>Matthew Bogard</h1>
+<p>Senior Full Stack Engineer</p>
+</div>
+<div class="deck">
+<div class="stops">
+<div>
+<h2>Say hello</h2>
+<p>matthewkbogard@gmail.com<br>Email me and I'll send a resume.</p>
+<div class="pair"><a class="go" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy</button></div>
+</div>
+<div>
+<h2>Meet me</h2>
+<p>A quick video on who I am and what I've worked on.</p>
+<button class="go" type="button" data-film>Watch, 50 seconds</button>
+</div>
+<div class="play">
+<h2>Come aboard</h2>
+<p>My portfolio is also a game. Sail to the islands and find my projects. It takes 5 to 15 minutes.</p>
+<a class="go" href="/alt/play/">Play the game</a>
+</div>
+</div>
+<div class="also"><a href="/alt/portfolio/">Projects without the game</a><a href="https://github.com/BogieBogard">GitHub</a></div>
+</div>
+</main>
+<dialog id="film" aria-label="Intro video"><video controls playsinline preload="none" poster="/alt/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
+<nav id="chooser" aria-label="Designs to compare"><span>Design</span><a href="/alt/">1</a><a href="/alt/2/">2</a><a href="/alt/3/">3</a><a href="/alt/4/" aria-current="page">4</a></nav>
+<script>
+for (const button of document.querySelectorAll('[data-copy]')) {
+  const words = button.textContent
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText('matthewkbogard@gmail.com')
+      button.textContent = 'Copied'
+    } catch {
+      button.textContent = 'Could not copy'
+    }
+    setTimeout(() => (button.textContent = words), 2000)
+  }
+}
+const film = document.getElementById('film'), intro = film.querySelector('video')
+for (const button of document.querySelectorAll('[data-film]')) button.onclick = () => {
+  film.showModal()
+  intro.play().catch(() => {})
+}
+film.querySelector('[data-close]').onclick = () => film.close()
+film.onclick = (event) => event.target === film && film.close()
+film.onclose = () => intro.pause()
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+for (const loop of document.querySelectorAll('video[loop]')) {
+  const move = () => (still.matches ? loop.pause() : loop.play().catch(() => {}))
+  still.onchange = move
+  move()
+}
+</script>
+</body>
+</html>
