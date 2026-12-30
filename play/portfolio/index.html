@@ -28,6 +28,31 @@
     <!-- MB Custom CSS -->
     <link href="/portfolio/assets/css/custom.css" rel="stylesheet">
 
+    <style>
+        #touch { padding: clamp(40px, 5vw, 72px) clamp(24px, 4.8vw, 70px); background: #c9b49b; color: #14162e; font: 400 18px/1.55 Montserrat, system-ui, sans-serif; text-align: left }
+        #touch h2 { margin: 0; color: inherit; font: 700 clamp(36px, 5.6vw, 88px)/1 Montserrat, system-ui, sans-serif; letter-spacing: -.04em; text-transform: none }
+        #touch p { margin: 16px 0 0; max-width: 42em; color: inherit; font: inherit; text-wrap: balance }
+        #touch .mail { color: inherit; font-size: clamp(18px, 1.7vw, 25px); font-weight: 700; text-decoration: underline; text-underline-offset: 6px; overflow-wrap: anywhere }
+        #touch .ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px }
+        #touch .go { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border: 2px solid; border-radius: 4px; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; touch-action: manipulation }
+        #touch .go:hover { background: #80808040 }
+        #touch .main { border-color: #14162e; background: #14162e; color: #fff }
+        #touch .main:hover { background: #34376b }
+        #touch .film { display: flex; align-items: center; gap: 14px; margin-top: 34px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation }
+        #touch .film img { width: 64px; height: 64px; border-radius: 6px; object-fit: contain }
+        #touch .film span { display: flex; align-items: center; gap: 9px }
+        #touch .film svg { width: 14px }
+        #touch .film:hover span { text-decoration: underline }
+        #touch :focus-visible, #film :focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+        #film { width: min(1100px, 94vw); max-width: none; margin: auto; padding: 0; border: 0; background: none }
+        #film::backdrop { background: #05080ce6 }
+        #film video { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 6px; background: #000 }
+        #film button { display: block; min-height: 46px; margin: 14px auto 0; padding: 0 26px; border: 0; border-radius: 30px; background: #fff; color: #10151c; font: 600 18px Montserrat, system-ui, sans-serif; cursor: pointer }
+        /* From here up the page's own bar lies over the top of the section. */
+        @media (min-width: 992px) { #touch { padding-top: 104px } }
+        @media (max-width: 820px) { #touch .go { padding: 0 22px } }
+    </style>
+
     <!-- Shared ambient-music player (same file the driving game uses) so the
          background track carries across between the two sites near-seamlessly. -->
     <script src="/ambient.js" defer></script>
@@ -85,6 +110,20 @@
 
     <!-- Wrapper-->
     <div class="wrapper">
+        <!-- Get in touch. The same words, look and video as the front page at mbogard.com (front/touch.html). -->
+        <section id="touch" aria-label="Get in touch">
+            <h2>Get in touch</h2>
+            <p>Email me about your role and I'll send my resume and some times to talk.</p>
+            <p><a class="mail" href="mailto:matthewkbogard@gmail.com" target="_top">matthewkbogard@gmail.com</a></p>
+            <div class="ways">
+                <a class="go main" href="mailto:matthewkbogard@gmail.com" target="_top">Email me</a>
+                <button class="go" type="button" data-copy>Copy address</button>
+            </div>
+            <button class="film" type="button" data-film><img src="/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Introduction video</span></button>
+        </section>
+        <dialog id="film" aria-label="Introduction video"><video controls playsinline preload="none" poster="/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
+        <!-- Get in touch end-->
+
         <!-- Page Header-->
         <section class="module-header full-height parallax bg-dark bg-dark-60 text-center" id="home"
             data-background="/portfolio/assets/images/world-map.jpeg">
@@ -480,6 +519,34 @@
         <script src="/portfolio/assets/bootstrap/js/bootstrap.min.js"></script>
         <script src="/portfolio/assets/js/plugins.min.js"></script>
         <script src="/portfolio/assets/js/custom.min.js"></script>
+        <!-- Get in touch: copying the address, and the video -->
+        <script>
+            (function () {
+                var copy = document.querySelector('[data-copy]'), words = copy.textContent
+                copy.onclick = function () {
+                    var say = function (text) { copy.textContent = text; setTimeout(function () { copy.textContent = words }, 2000) }
+                    try { navigator.clipboard.writeText('matthewkbogard@gmail.com').then(function () { say('Copied') }, function () { say('Could not copy') }) } catch (e) { say('Could not copy') }
+                }
+                var film = document.getElementById('film'), video = film.querySelector('video')
+                // The page's music steps aside for the video and comes back after. The visitor's own choice of music on or off is kept.
+                var music = window.AmbientPlayer, playing = false
+                var hush = function () {
+                    if (!film.open || !playing) return
+                    music.setEnabled(false)
+                    localStorage.setItem('ambientEnabledV1', 'true')
+                }
+                document.querySelector('[data-film]').onclick = function () {
+                    music = window.AmbientPlayer
+                    playing = !!music && music.isEnabled()
+                    film.showModal()
+                    video.play().catch(function () {})
+                    hush(); setTimeout(hush, 1200) // the same tap may only just be starting the music
+                }
+                film.querySelector('[data-close]').onclick = function () { film.close() }
+                film.onclick = function (event) { if (event.target === film) film.close() }
+                film.onclose = function () { video.pause(); if (playing) music.setEnabled(true) }
+            })()
+        </script>
         <!-- Scripts for Self Typing Text -->
         <script src="/portfolio/assets/js/custom.js"></script>
 </body>
