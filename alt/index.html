@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MBogard.com</title>
-<meta name="description" content="Matthew Bogard, Senior Full Stack Engineer. Email me, watch a 50 second intro, or play my portfolio as a game.">
+<meta name="description" content="Matthew Bogard, Senior Full Stack Engineer. Email me, watch a 50 second intro, play my portfolio as a game, or drive around my projects.">
 <link rel="icon" href="/favicon/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..700&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -25,59 +25,60 @@ img,video{display:block;max-width:100%}
 #chooser span{padding:0 6px 0 12px}
 #chooser a{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;text-decoration:none}
 #chooser a[aria-current]{background:#fff;color:#10151c;font-weight:700}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.type i{font-style:normal}
+body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-serif}
+.mb{color:#0b90ef;font-weight:700;letter-spacing:.06em;text-decoration:none}
+.top{position:relative;min-height:90svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 20px 40px;text-align:center;isolation:isolate;overflow:hidden;background:#000}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/alt/media/world.svg) center/cover;opacity:.5}
+.top>.mb{position:absolute;top:22px;left:clamp(20px,4.8vw,70px);font-size:24px}
+.top h1{font-size:clamp(32px,3.4vw,46px);font-weight:700;line-height:1.35;letter-spacing:.6em;margin-right:-.6em;text-transform:uppercase}
+.top .job{margin-top:16px;font-size:14px;font-weight:500;letter-spacing:.28em;margin-right:-.28em;text-transform:uppercase}
+.top .type{margin-top:36px;font-size:clamp(17px,1.5vw,20px);font-weight:700;text-transform:uppercase}
+.type b{color:#0b90ef;border-right:2px solid #fff}
+.top img{width:min(1100px,100%);height:auto;margin-top:18px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 30px;padding:26px clamp(20px,4.8vw,70px) max(26px,env(safe-area-inset-bottom));background:#000;color:#fff;border-top:1px solid #ffffff2b;font-size:16px}
+.foot .mb{font-size:28px}
+.foot a:not(.mb){padding:10px 0;font-weight:600;text-underline-offset:4px}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border:2px solid currentColor;border-radius:4px;background:none;color:inherit;font-weight:700;text-decoration:none}
+.go:hover{background:#80808040}
+.main{background:#0b90ef;border-color:#0b90ef;color:#000}
+.main:hover{background:#4fb3fa;border-color:#4fb3fa}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.mail{font-weight:700;text-underline-offset:6px;overflow-wrap:anywhere}
+.film{position:relative;display:block;width:100%;padding:0;border:0;background:none;overflow:hidden}
+.film img{width:100%;height:100%;object-fit:cover;object-position:50% 32%}
+.film span{position:absolute;left:20px;bottom:20px;white-space:nowrap;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 24px 0 20px;border-radius:4px;background:#fff;color:#000;font-weight:700}
+.film:hover span{background:#cfe9fd}
+.film svg{width:14px;fill:#000}
+@media(max-width:820px){.top{min-height:min(88svh,640px);padding-inline:14px}.go{padding:0 22px}.film span{left:12px;bottom:12px;padding:0 18px 0 16px}.top h1{font-size:clamp(28px,8.2vw,44px);letter-spacing:.5em;margin-right:-.5em}.top .job{font-size:13px;letter-spacing:.18em;margin-right:-.18em}.top img{margin-top:26px}}
 
-body{background:#07131d;color:#fff;font:400 17px/1.45 Archivo,system-ui,sans-serif}
-.storm{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
-.sea{position:absolute;inset:0 0 22%;z-index:-1;overflow:hidden}
-.sea :is(img,video){position:absolute;top:0;left:24%;width:100%;height:100%;object-fit:cover;object-position:0 40%;-webkit-mask:linear-gradient(90deg,#0000,#000 34%);mask:linear-gradient(90deg,#0000,#000 34%)}
-.sea::after{content:'';position:absolute;inset:0;background:linear-gradient(#07131d00 55%,#07131d 98%)}
-.name{padding:90px clamp(18px,4vw,60px) clamp(22px,3.4vw,44px)}
-.name h1{font-size:clamp(50px,9.2vw,148px);font-weight:800;font-stretch:125%;line-height:.9;letter-spacing:-.045em;text-shadow:0 2px 40px #07131d80}
-.name p{margin-top:clamp(12px,1.4vw,20px);font-size:clamp(19px,1.9vw,27px);font-weight:500}
-.ways{display:grid;grid-template-columns:1.25fr 1fr 1.15fr;background:#07131d}
-.ways>div{padding:clamp(20px,2.2vw,34px) clamp(18px,2.4vw,40px);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.ways h2{font-size:clamp(22px,1.8vw,27px);font-weight:700;font-stretch:110%;letter-spacing:-.02em;line-height:1.1}
-.ways p{color:#bccbd6;max-width:44ch}
-.ways .go{margin-top:auto;display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border:2px solid #fff;border-radius:30px;background:none;font-weight:700;text-decoration:none}
-.ways .go:hover{background:#fff;color:#07131d}
-.ways .play{background:#fff;color:#07131d}
-.play p{color:#3c4c58!important}
-.play .go{background:#07131d;border-color:#07131d;color:#fff}
-.play .go:hover{background:#1c4460;color:#fff}
-.mail{font-weight:600;text-underline-offset:4px;overflow-wrap:anywhere}
-.row{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px}
-.more{padding:14px clamp(18px,4vw,60px) max(16px,env(safe-area-inset-bottom));background:#07131d;border-top:1px solid #ffffff26;display:flex;flex-wrap:wrap;gap:4px 26px;font-size:16px}
-.more a{padding:9px 0;text-underline-offset:4px}
-@media(max-width:820px){.sea{inset:0 0 auto;height:66svh}.sea :is(img,video){left:0;object-position:43% 50%;-webkit-mask:none;mask:none}.name{padding-top:44svh}.ways{grid-template-columns:minmax(0,1fr)}.ways>div{gap:10px}.ways .go,.row{margin-top:6px}.ways>div+div{border-top:1px solid #ffffff26}}
+.part{max-width:1000px;margin:0 auto;padding:clamp(70px,8vw,120px) 20px 0;text-align:center}
+.part:last-of-type{padding-bottom:clamp(70px,8vw,120px)}
+.part h2{font-size:clamp(24px,2.5vw,34px);font-weight:700;line-height:1.35;letter-spacing:.32em;margin-right:-.32em;text-transform:uppercase}
+.part p{max-width:36em;margin:18px auto 0}
+.part .mail{font-size:clamp(18px,2vw,24px)}
+.part .row{justify-content:center;margin-top:26px}
+.pic{margin-top:38px;aspect-ratio:16/9;overflow:hidden;border-radius:4px;background:#111}
+.pic>*{width:100%;height:100%;object-fit:cover}
+.pic .film img{object-position:50% 40%}
+@media(max-width:820px){.part h2{letter-spacing:.14em;margin-right:-.14em}.pic{margin-inline:-20px;border-radius:0}.touch .pic{aspect-ratio:1.15}}
 </style>
 </head>
 <body>
-<main class="storm">
-<div class="sea" aria-hidden="true"><img src="/alt/media/storm.jpg" alt=""><video muted loop playsinline preload="metadata" poster="/alt/media/storm.jpg" src="/alt/media/storm.mp4"></video></div>
-<div class="name">
+<main>
+<header class="top">
+<span class="mb">MB</span>
 <h1>Matthew<br>Bogard</h1>
-<p>Senior Full Stack Engineer</p>
-</div>
-<div class="ways">
-<div class="play">
-<h2>Play my portfolio</h2>
-<p>Sail through a storm, drive around an island of my projects, and outrun some angry card players. It takes 5 to 15 minutes, on a phone or a computer.</p>
-<a class="go" href="/alt/play/">Start the game</a>
-</div>
-<div>
-<h2>Meet me</h2>
-<p>A quick video on who I am and what I've worked on.</p>
-<button class="go" type="button" data-film>Watch, 50 seconds</button>
-</div>
-<div>
-<h2>Email me</h2>
-<p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p>
-<p>I'll send you a resume and a few times to talk.</p>
-<div class="row"><a class="go" href="mailto:matthewkbogard@gmail.com">Write to me</a><button class="go" type="button" data-copy>Copy address</button></div>
-</div>
-</div>
-<div class="more"><a href="/alt/portfolio/">Projects without the game</a><a href="https://github.com/BogieBogard">GitHub</a></div>
+<p class="job">Senior Full Stack Engineer</p>
+<p class="type"><span class="hide">I am a Senior Full Stack Engineer</span><span aria-hidden="true">I am <i data-an>an</i> <b data-type="AWS Certified|JavaScript|AI &amp; ML|Python|PHP|Java|Node.js|React|Back-End|Front-End|Senior Full Stack">AWS Certified</b> Engineer</span></p>
+<img src="/alt/media/phone.webp" width="2000" height="386" alt="A white iPhone showing the boat from the game">
+</header>
+<section class="part touch"><h2>Get in touch</h2><p>Email me about a role and I'll send a resume and some times to talk.</p><p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p><div class="row"><a class="go main" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy address</button></div><div class="pic"><button class="film" type="button" data-film><img src="/alt/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Watch my 50 second intro</span></button></div></section>
+<section class="part"><h2>Interactive Portfolio</h2><p>My portfolio is also a game. Sail through a storm, drive around an island, and outrun some angry card players. It takes 5 to 15 minutes, on a phone or a computer.</p><div class="row"><a class="go main" href="/alt/play/">Start the game</a></div><div class="pic"><video muted loop playsinline preload="none" poster="/alt/media/storm.jpg" src="/alt/media/storm.mp4" aria-hidden="true"></video></div></section>
+<section class="part"><h2>Explore Projects</h2><p>Skip the story and drive a car around an island of my projects.</p><div class="row"><a class="go main" href="/alt/drive/">Start driving</a></div><div class="pic"><img src="/alt/media/projects.jpg" alt="A white car on the island of projects" loading="lazy"></div></section>
 </main>
+<footer class="foot"><span class="mb">MB</span><a href="https://github.com/BogieBogard">GitHub</a><span>&copy; 2026 Matthew Bogard</span></footer>
 <dialog id="film" aria-label="Intro video"><video controls playsinline preload="none" poster="/alt/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
 <nav id="chooser" aria-label="Designs to compare"><span>Design</span><a href="/alt/" aria-current="page">1</a><a href="/alt/2/">2</a><a href="/alt/3/">3</a><a href="/alt/4/">4</a></nav>
 <script>
@@ -105,19 +106,24 @@ film.onclose = () => intro.pause()
 const still = matchMedia('(prefers-reduced-motion: reduce)'), seen = new Map()
 const move = () => seen.forEach((on, loop) => (on && !still.matches ? loop.play().catch(() => {}) : loop.pause()))
 const watch = new IntersectionObserver((list) => {
-  for (const { target, isIntersecting } of list) seen.set(target, isIntersecting && (!target.matches('.rough') || target.closest('.dark') !== null))
+  for (const { target, isIntersecting } of list) seen.set(target, isIntersecting)
   move()
 })
 for (const loop of document.querySelectorAll('video[loop]')) watch.observe(loop)
 still.onchange = move
-const weather = document.querySelector('[data-weather]')
-if (weather) weather.onclick = () => {
-  const dark = document.querySelector('.day').classList.toggle('dark'), rough = document.querySelector('.rough')
-  weather.textContent = dark ? 'Calm the sea' : 'Bring on the storm'
-  rough.preload = 'auto'
-  seen.set(rough, dark)
-  move()
+// The typed line from the 2D site. It holds still when the device asks for less motion.
+const typed = document.querySelector('[data-type]'), an = document.querySelector('[data-an]'), skills = typed.dataset.type.split('|')
+let skill = 0, length = skills[0].length, erasing = false
+const type = () => {
+  let wait = 50 + Math.random() * 50
+  if (still.matches) length = skills[skill].length
+  else if (erasing) { length--; wait /= 2 } else length++
+  if (erasing && length === 0) { erasing = false; skill = (skill + 1) % skills.length; wait = 250 } else if (!erasing && length >= skills[skill].length) { erasing = true; wait = 1600 }
+  typed.textContent = skills[skill].slice(0, length)
+  an.textContent = /^A/.test(skills[skill]) ? 'an' : 'a'
+  setTimeout(type, wait)
 }
+setTimeout(type, 1600)
 </script>
 </body>
 </html>
