@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MBogard.com</title>
-<meta name="description" content="Matthew Bogard, Senior Full Stack Engineer. Email me, watch a 50 second intro, play my portfolio as a game, or drive around my projects.">
+<meta name="description" content="Matthew Bogard, Senior Full Stack Engineer. Email me, watch an introduction video, play my portfolio as a game, or drive around my projects.">
 <link rel="icon" href="/favicon/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..700&display=swap">
@@ -30,7 +30,7 @@ img,video{display:block;max-width:100%}
 body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-serif}
 .mb{color:#0b90ef;font-weight:700;letter-spacing:.06em;text-decoration:none}
 .top{position:relative;min-height:90svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 20px 40px;text-align:center;isolation:isolate;overflow:hidden;background:#000}
-.top::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/alt/media/world.svg) center/cover;opacity:.5}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/alt/media/world.svg) center/cover;opacity:.46}
 .top>.mb{position:absolute;top:22px;left:clamp(20px,4.8vw,70px);font-size:24px}
 .top h1{font-size:clamp(32px,3.4vw,46px);font-weight:700;line-height:1.35;letter-spacing:.6em;margin-right:-.6em;text-transform:uppercase}
 .top .job{margin-top:16px;font-size:14px;font-weight:500;letter-spacing:.28em;margin-right:-.28em;text-transform:uppercase}
@@ -52,20 +52,30 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
 .film:hover span{background:#cfe9fd}
 .film svg{width:14px;fill:#000}
 @media(max-width:820px){.top{min-height:min(88svh,640px);padding-inline:14px}.go{padding:0 22px}.film span{left:12px;bottom:12px;padding:0 18px 0 16px}.top h1{font-size:clamp(28px,8.2vw,44px);letter-spacing:.5em;margin-right:-.5em}.top .job{font-size:13px;letter-spacing:.18em;margin-right:-.18em}.top img{margin-top:26px}}
-
 .scene{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,4.8vw,70px);isolation:isolate;overflow:hidden;background:#000}
 .scene>:is(img,video){position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
 .scene::before{content:'';position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(#0000,#000000d9 75%)}
 .scene h2,.touch h2{font-size:clamp(36px,5.6vw,88px);font-weight:700;line-height:1;letter-spacing:-.04em}
 .scene p,.touch p{margin-top:16px;max-width:35em}
 .row{margin-top:26px}
-.touch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:86svh;background:#c9b49b;color:#14162e}
-.touch>div{align-self:center;padding:clamp(24px,4.8vw,70px)}
+.touch{padding:clamp(64px,8vw,120px) clamp(24px,4.8vw,70px);background:#c9b49b;color:#14162e}
 .touch .mail{font-size:clamp(18px,1.7vw,25px)}
-.touch .film img{position:absolute;inset:0}
+/* The headshot is a small thumbnail, the whole picture, beside the words that play the video. */
+.touch .film{display:flex;align-items:center;gap:14px;width:auto;height:auto;margin-top:34px;aspect-ratio:auto;overflow:visible;background:none;color:inherit}
+.touch .film img{position:static;flex:none;width:64px;height:64px;border-radius:6px;object-fit:contain}
+.touch .film svg{flex:none}.touch .film:hover span{background:none;text-decoration:underline}
+.touch .film span{position:static;gap:9px;padding:0;background:none;color:inherit}
 .touch .main{background:#14162e;border-color:#14162e;color:#fff}
 .touch .main:hover{background:#34376b}
-@media(max-width:820px){.scene{min-height:80svh}.touch{grid-template-columns:minmax(0,1fr);min-height:0}.touch .film{order:-1;aspect-ratio:1.1}.touch>div{padding-block:34px 48px}}
+@media(max-width:820px){.scene{min-height:80svh}}
+
+/* White, with the title on the left and the ways to reach me on the right. Then two tall pictures side by side. */
+.touch{background:#fff}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px;background:#fff}
+.pair .scene{min-height:min(88svh,820px);border-radius:10px;padding:clamp(24px,3vw,44px)}
+.pair h2{font-size:clamp(34px,3.9vw,60px)}
+@media(min-width:821px){.touch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px}.touch>*{grid-column:2}.touch h2{grid-column:1;grid-row:1/span 5}.touch h2+p{margin-top:6px}.touch .film{justify-self:start}}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.pair .scene{min-height:66svh}}
 </style>
 </head>
 <body>
@@ -75,13 +85,15 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
 <h1>Matthew<br>Bogard</h1>
 <p class="job">Senior Full Stack Engineer</p>
 <p class="type"><span class="hide">I am a Senior Full Stack Engineer</span><span aria-hidden="true">I am <i data-an>an</i> <b data-type="AWS Certified|JavaScript|AI &amp; ML|Python|PHP|Java|Node.js|React|Back-End|Front-End|Senior Full Stack">AWS Certified</b> Engineer</span></p>
-<img src="/alt/media/phone.webp" width="2000" height="386" alt="A white iPhone showing the boat from the game">
+<img src="/alt/media/phone-words.webp" width="2000" height="386" alt="A white iPhone with the words Hi, I'm Matthew on its screen">
 </header>
-<section class="touch"><div><h2>Get in touch</h2><p>Email me about a role and I'll send a resume and some times to talk.</p><p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p><div class="row"><a class="go main" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy address</button></div></div><button class="film" type="button" data-film><img src="/alt/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Watch my 50 second intro</span></button></section>
-<section class="scene"><video muted loop playsinline preload="none" poster="/alt/media/storm.jpg" src="/alt/media/storm.mp4" aria-hidden="true"></video><h2>Interactive Portfolio</h2><p>My portfolio is also a game. Sail through a storm, drive around an island, and outrun some angry card players. It takes 5 to 15 minutes, on a phone or a computer.</p><div class="row"><a class="go main" href="/alt/play/">Start the game</a></div></section>
-<section class="scene"><img src="/alt/media/projects.jpg" alt="A white car on the island of projects" loading="lazy"><h2>Explore Projects</h2><p>Skip the story and drive a car around an island of my projects.</p><div class="row"><a class="go main" href="/alt/drive/">Start driving</a></div></section>
+<section class="touch"><h2>Get in touch</h2><p>Email me about a role and I'll send a resume and some times to talk.</p><p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p><div class="row"><a class="go main" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy address</button></div><button class="film" type="button" data-film><img src="/alt/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Introduction video</span></button></section>
+<div class="pair">
+<section class="scene"><video muted loop playsinline preload="none" poster="/alt/media/storm.jpg" src="/alt/media/storm.mp4" aria-hidden="true"></video><h2>Interactive Portfolio</h2><div class="row"><a class="go main" href="/alt/play/">Start the game</a></div></section>
+<section class="scene"><img src="/alt/media/projects.jpg" alt="A white car on the island of projects" loading="lazy"><h2>Explore Projects</h2><div class="row"><a class="go main" href="/alt/drive/">Start driving</a></div></section>
+</div>
 </main>
-<footer class="foot"><span class="mb">MB</span><a href="https://github.com/BogieBogard">GitHub</a><span>&copy; 2026 Matthew Bogard</span></footer>
+<footer class="foot"><span class="mb">MB</span><a href="https://github.com/BogieBogard">GitHub</a><span>&copy; 2027 Matthew Bogard</span></footer>
 <dialog id="film" aria-label="Intro video"><video controls playsinline preload="none" poster="/alt/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
 <nav id="chooser" aria-label="Designs to compare"><span>Design</span><a href="/alt/">1</a><a href="/alt/2/">2</a><a href="/alt/3/" aria-current="page">3</a><a href="/alt/4/">4</a></nav>
 <script>
