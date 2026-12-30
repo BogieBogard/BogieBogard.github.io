@@ -28,7 +28,7 @@ img,video{display:block;max-width:100%}
 body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-serif}
 .mb{color:#0b90ef;font-weight:700;letter-spacing:.06em;text-decoration:none}
 .top{position:relative;min-height:90svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 20px 40px;text-align:center;isolation:isolate;overflow:hidden;background:#000}
-.top::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/alt/media/world.svg) center/cover;opacity:.46}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/media/world.svg) center/cover;opacity:.46}
 .top>.mb{position:absolute;top:22px;left:clamp(20px,4.8vw,70px);font-size:24px}
 .top h1{font-size:clamp(32px,3.4vw,46px);font-weight:700;line-height:1.35;letter-spacing:.6em;margin-right:-.6em;text-transform:uppercase}
 .top .job{margin-top:16px;font-size:14px;font-weight:500;letter-spacing:.28em;margin-right:-.28em;text-transform:uppercase}
@@ -75,14 +75,14 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
 <h1>Matthew<br>Bogard</h1>
 <p class="job">Senior Full Stack Engineer</p>
 <p class="type"><span class="hide">I am a Senior Full Stack Engineer</span><span aria-hidden="true">I am <i data-an>an</i> <b data-type="AWS Certified|JavaScript|AI &amp; ML|Python|PHP|Java|Node.js|React|Back-End|Front-End|Senior Full Stack">AWS Certified</b> Engineer</span></p>
-<img src="/alt/media/phone-glow.webp" width="2000" height="386" alt="A white iPhone with a soft blue, orange and purple screen">
+<img src="/media/phone-glow.webp" width="2000" height="386" alt="A white iPhone with a soft blue, orange and purple screen">
 </header>
-<section class="touch"><h2>Get in touch</h2><p>Email me about your role and I'll send my resume and some times to talk.</p><p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p><div class="row"><a class="go main" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy address</button></div><button class="film" type="button" data-film><img src="/alt/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Introduction video</span></button></section>
-<section class="scene"><video muted loop playsinline preload="none" poster="/alt/media/storm.jpg" src="/alt/media/storm.mp4" aria-hidden="true"></video><h2>Interactive Portfolio</h2><div class="row"><a class="go main" href="/alt/play/">Start the game</a></div></section>
-<section class="scene"><img src="/alt/media/projects.jpg" alt="A white car on the island of projects" loading="lazy"><h2>Explore Projects</h2><div class="row"><a class="go main" href="/alt/drive/">Start driving</a></div></section>
+<section class="touch"><h2>Get in touch</h2><p>Email me about your role and I'll send my resume and some times to talk.</p><p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p><div class="row"><a class="go main" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy address</button></div><button class="film" type="button" data-film><img src="/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Introduction video</span></button></section>
+<section class="scene"><video muted loop playsinline preload="none" poster="/media/storm.jpg" src="/media/storm.mp4" aria-hidden="true"></video><h2>Interactive Portfolio</h2><div class="row"><a class="go main" href="/play/">Start the game</a></div></section>
+<section class="scene"><img src="/media/projects.jpg" alt="A white car on the island of projects" loading="lazy"><h2>Explore Projects</h2><div class="row"><a class="go main" href="/drive/">Start driving</a></div></section>
 </main>
 <footer class="foot"><span class="mb">MB</span><a href="https://github.com/BogieBogard">GitHub</a><span>&copy; 2027 Matthew Bogard</span></footer>
-<dialog id="film" aria-label="Intro video"><video controls playsinline preload="none" poster="/alt/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
+<dialog id="film" aria-label="Intro video"><video controls playsinline preload="none" poster="/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
 <script>
 for (const button of document.querySelectorAll('[data-copy]')) {
   const words = button.textContent
