@@ -136,9 +136,9 @@
                         <h1 class="h6 m-b-40">Senior Full Stack Engineer</h1>
 
                         <!-- Start Self Type Developer -->
-                        <h1 class="selfTypingText"> I am a
+                        <h1 class="selfTypingText"> I am <span data-an>an</span>
                             <a href="" class="typewrite" data-period="2000"
-                                data-type='[ "AWS Certified", "JavaScript", "AI & ML","Python", "PHP", "Java", "Node.js", "React", "Back-End", "Front-End", "Senior Full Stack"]'>
+                                data-type='[ "Agentic AI", "Forward Deployed", "Applied AI", "AWS Certified", "JavaScript", "Python", "PHP", "Java", "Node.js", "React", "Back-End", "Front-End", "Senior Full Stack"]'>
                                 <span class="wrap"></span></a> Engineer
                         </h1>
                         <!-- End Self Type Developer -->
@@ -549,6 +549,13 @@
         </script>
         <!-- Scripts for Self Typing Text -->
         <script src="/portfolio/assets/js/custom.js"></script>
+<script>
+    // "an Agentic AI Engineer", "a Forward Deployed Engineer": follows the word being typed.
+    {
+        const word = document.querySelector('.typewrite'), an = document.querySelector('[data-an]')
+        new MutationObserver(() => { const t = word.textContent.trim(); if (t) an.textContent = /^A/.test(t) ? 'an' : 'a' }).observe(word, { childList: true, subtree: true, characterData: true })
+    }
+</script>
 </body>
 
 </html>
