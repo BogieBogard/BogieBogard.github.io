@@ -26,77 +26,47 @@ img,video{display:block;max-width:100%}
 .hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .type i{font-style:normal}
 body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-serif}
-.mb{color:#0b90ef;font-weight:700;letter-spacing:.06em;text-decoration:none}
+.mb{color:#2b9ff5;font-weight:700;letter-spacing:.06em;text-decoration:none}
 .top{position:relative;min-height:90svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 20px 40px;text-align:center;isolation:isolate;overflow:hidden;background:#000}
-.top::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/media/world.svg) center/cover;opacity:.46}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;background:#fff;-webkit-mask:url(/media/world.svg) center/cover;mask:url(/media/world.svg) center/cover;opacity:.25}
 .top>.mb{position:absolute;top:22px;left:clamp(20px,4.8vw,70px);font-size:24px}
 .top h1{font-size:clamp(32px,3.4vw,46px);font-weight:700;line-height:1.35;letter-spacing:.6em;margin-right:-.6em;text-transform:uppercase}
 .top .job{margin-top:16px;font-size:14px;font-weight:500;letter-spacing:.28em;margin-right:-.28em;text-transform:uppercase}
 .top .type{margin-top:36px;font-size:clamp(17px,1.5vw,20px);font-weight:700;text-transform:uppercase}
-.type b{color:#0b90ef;border-right:2px solid #fff}
+.type b{color:#2b9ff5;border-right:2px solid #fff}
 .top img{width:min(1100px,100%);height:auto;margin-top:18px}
 .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 30px;padding:26px clamp(20px,4.8vw,70px) max(26px,env(safe-area-inset-bottom));background:#000;color:#fff;border-top:1px solid #ffffff2b;font-size:16px}
 .foot .mb{font-size:28px}
 .foot a:not(.mb){padding:10px 0;font-weight:600;text-underline-offset:4px}
 .go{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border:2px solid currentColor;border-radius:4px;background:none;color:inherit;font-weight:700;text-decoration:none}
 .go:hover{background:#80808040}
-.main{background:#0b90ef;border-color:#0b90ef;color:#000}
-.main:hover{background:#4fb3fa;border-color:#4fb3fa}
+.main{background:#2b9ff5;border-color:#2b9ff5;color:#000}
+.main:hover{background:#fff;border-color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .mail{font-weight:700;text-underline-offset:6px;overflow-wrap:anywhere}
 .film{position:relative;display:block;width:100%;padding:0;border:0;background:none;overflow:hidden}
 .film img{width:100%;height:100%;object-fit:cover;object-position:50% 32%}
 .film span{position:absolute;left:20px;bottom:20px;white-space:nowrap;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 24px 0 20px;border-radius:4px;background:#fff;color:#000;font-weight:700}
 .film:hover span{background:#cfe9fd}
-.film svg{width:14px;fill:#000}
+.film svg{width:14px;fill:currentColor}
 @media(max-width:820px){.top{min-height:min(88svh,640px);padding-inline:14px}.go{padding:0 22px}.film span{left:12px;bottom:12px;padding:0 18px 0 16px}.top h1{font-size:clamp(28px,8.2vw,44px);letter-spacing:.5em;margin-right:-.5em}.top .job{font-size:13px;letter-spacing:.18em;margin-right:-.18em}.top img{margin-top:26px}}
 .scene{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,4.8vw,70px);isolation:isolate;overflow:hidden;background:#000}
-.scene>:is(img,video){position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
-.scene::before{content:'';position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(#0000,#000000d9 75%)}
+.scene>:is(img,video){position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover}
+.scene::before{content:'';position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(#0000,#000000e0 78%,#000)}
+/* One blue cast over both pictures, so they belong to the page. */
+.scene::after{content:'';position:absolute;inset:0;z-index:-2;background:#0b6fc0;mix-blend-mode:color;opacity:.5}
 .scene h2,.touch h2{font-size:clamp(36px,5.6vw,88px);font-weight:700;line-height:1;letter-spacing:-.04em}
 .scene p,.touch p{margin-top:16px;max-width:42em;text-wrap:balance}
 .row{margin-top:26px}
-.touch{padding:clamp(64px,8vw,120px) clamp(24px,4.8vw,70px);background:#c9b49b;color:#14162e}
+.touch{padding:clamp(64px,8vw,120px) clamp(24px,4.8vw,70px);background:#0c1219}
 .touch .mail{font-size:clamp(18px,1.7vw,25px)}
 /* The headshot is a small thumbnail, the whole picture, beside the words that play the video. */
 .touch .film{display:flex;align-items:center;gap:14px;width:auto;height:auto;margin-top:34px;aspect-ratio:auto;overflow:visible;background:none;color:inherit}
 .touch .film img{position:static;flex:none;width:64px;height:64px;border-radius:6px;object-fit:contain}
 .touch .film svg{flex:none}.touch .film:hover span{background:none;text-decoration:underline}
 .touch .film span{position:static;gap:9px;padding:0;background:none;color:inherit}
-.touch .main{background:#14162e;border-color:#14162e;color:#fff}
-.touch .main:hover{background:#34376b}
 @media(max-width:820px){.scene{min-height:80svh}}
-html[data-scheme="1"]{--bg:#0b1626;--ink:#f3efe6;--accent:#ffb454;--on:#1a1206;--band:#15263d;--band-ink:#f3efe6;--btn:#ffb454;--btn-on:#1a1206;--tint:#17406e;--much:0.45;--shade:linear-gradient(#0b162600,#0b1626e0 78%,#0b1626);--line:#f3efe62b;--map:0.25}
-html[data-scheme="2"]{--bg:#000000;--ink:#ffffff;--accent:#2b9ff5;--on:#000000;--band:#0c1219;--band-ink:#ffffff;--btn:#2b9ff5;--btn-on:#000000;--tint:#0b6fc0;--much:0.5;--shade:linear-gradient(#00000000,#000000e0 78%,#000000);--line:#ffffff2b;--map:0.25}
-html[data-scheme="3"]{--bg:#14162e;--ink:#f6efe4;--accent:#d8c2a6;--on:#14162e;--band:#c9b49b;--band-ink:#14162e;--btn:#14162e;--btn-on:#f6efe4;--tint:#2c3066;--much:0.5;--shade:linear-gradient(#14162e00,#14162ee0 78%,#14162e);--line:#f6efe42b;--map:0.25}
-html[data-scheme="4"]{--bg:#e9f2ee;--ink:#0c3534;--accent:#0f6f68;--on:#ffffff;--band:#0c3534;--band-ink:#e9f2ee;--btn:#9fdcc9;--btn-on:#0c3534;--tint:#0f6f68;--much:0.6;--shade:linear-gradient(#e9f2ee00,#e9f2eed9 52%,#e9f2ee);--line:#0c35342b;--map:0.3}
-html[data-scheme="5"]{--bg:#ffffff;--ink:#101c36;--accent:#1f4fd8;--on:#ffffff;--band:#e4ebfb;--band-ink:#101c36;--btn:#1f4fd8;--btn-on:#ffffff;--tint:#1f4fd8;--much:0.5;--shade:linear-gradient(#ffffff00,#ffffffd9 52%,#ffffff);--line:#101c362b;--map:0.3}
-html[data-scheme="6"]{--bg:#171615;--ink:#f7f3f0;--accent:#ff5c3f;--on:#170502;--band:#ff5c3f;--band-ink:#170502;--btn:#170502;--btn-on:#ffffff;--tint:#4a3a34;--much:0.6;--shade:linear-gradient(#17161500,#171615e0 78%,#171615);--line:#f7f3f02b;--map:0.25}
-html[data-scheme="7"]{--bg:#1c1230;--ink:#fbeee9;--accent:#ffa582;--on:#241026;--band:#33204f;--band-ink:#fbeee9;--btn:#ffa582;--btn-on:#241026;--tint:#5b3a94;--much:0.55;--shade:linear-gradient(#1c123000,#1c1230e0 78%,#1c1230);--line:#fbeee92b;--map:0.25}
-html[data-scheme="8"]{--bg:#0a0a0a;--ink:#ffffff;--accent:#ffffff;--on:#0a0a0a;--band:#f2f2f2;--band-ink:#0a0a0a;--btn:#0a0a0a;--btn-on:#ffffff;--tint:#808080;--much:1;--shade:linear-gradient(#0a0a0a00,#0a0a0ae0 78%,#0a0a0a);--line:#ffffff2b;--map:0.25}
-html[data-scheme] :is(body,.top,.scene,.foot){background:var(--bg);color:var(--ink)}
-html[data-scheme] :is(.mb,.type b){color:var(--accent)}
-html[data-scheme] .type b{border-color:var(--ink)}
-html[data-scheme] .foot{border-top-color:var(--line)}
-html[data-scheme] .top::before{background:var(--ink);-webkit-mask:url(/media/world.svg) center/cover;mask:url(/media/world.svg) center/cover;opacity:var(--map)}
-html[data-scheme] .main{background:var(--accent);border-color:var(--accent);color:var(--on)}
-html[data-scheme] .main:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-html[data-scheme] .touch{background:var(--band);color:var(--band-ink)}
-html[data-scheme] .touch .main{background:var(--btn);border-color:var(--btn);color:var(--btn-on)}
-html[data-scheme] .touch .main:hover{background:var(--band-ink);border-color:var(--band-ink);color:var(--band)}
-html[data-scheme] .touch .film svg{fill:currentColor}
-html[data-scheme] .scene::before{background:var(--shade)}
-html[data-scheme] .scene>:is(img,video){z-index:-3}
-html[data-scheme] .scene::after{content:'';position:absolute;inset:0;z-index:-2;background:var(--tint);mix-blend-mode:color;opacity:var(--much)}
-.foot{padding-bottom:110px}
-#chooser{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));z-index:5;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);padding:8px 8px 6px;border-radius:14px;background:#14171c;color:#fff;box-shadow:0 0 0 1px #ffffff40,0 6px 24px #0008;font:600 14px/1.3 Montserrat,system-ui,sans-serif;text-align:center}
-#chooser p{padding:0 6px 4px}
-#chooser div{display:flex}
-#chooser button{flex:0 1 44px;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:none;font-size:17px}
-#chooser button:hover{background:#ffffff22}
-#chooser button[aria-pressed=true]{background:#fff;color:#14171c}
 </style>
-<script>try{const n=localStorage.getItem('front.scheme');if(/^[1-8]$/.test(n))document.documentElement.dataset.scheme=n}catch{}</script>
 </head>
 <body>
 <main>
@@ -105,7 +75,7 @@ html[data-scheme] .scene::after{content:'';position:absolute;inset:0;z-index:-2;
 <h1>Matthew<br>Bogard</h1>
 <p class="job">Senior Full Stack Engineer</p>
 <p class="type"><span class="hide">I am a Senior Full Stack Engineer</span><span aria-hidden="true">I am <i data-an>an</i> <b data-type="AWS Certified|JavaScript|AI &amp; ML|Python|PHP|Java|Node.js|React|Back-End|Front-End|Senior Full Stack">AWS Certified</b> Engineer</span></p>
-<img src="/media/phone-glow.webp" width="2000" height="386" alt="A white iPhone with a soft blue, orange and purple screen">
+<img src="/media/phone-blue.webp" width="2000" height="386" alt="A white iPhone with a soft blue screen">
 </header>
 <section class="touch"><h2>Get in touch</h2><p>Email me about your role and I'll send my resume and some times to talk.</p><p><a class="mail" href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a></p><div class="row"><a class="go main" href="mailto:matthewkbogard@gmail.com">Email me</a><button class="go" type="button" data-copy>Copy address</button></div><button class="film" type="button" data-film><img src="/media/me.jpg" alt="Matthew Bogard, smiling, in a navy shirt"><span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0L14 8L0 16Z"/></svg> Introduction video</span></button></section>
 <section class="scene"><video muted loop playsinline preload="none" poster="/media/storm.jpg" src="/media/storm.mp4" aria-hidden="true"></video><h2>Interactive Portfolio</h2><div class="row"><a class="go main" href="/play/">Start the game</a></div></section>
@@ -113,7 +83,6 @@ html[data-scheme] .scene::after{content:'';position:absolute;inset:0;z-index:-2;
 </main>
 <footer class="foot"><span class="mb">MB</span><a href="https://github.com/BogieBogard">GitHub</a><span>&copy; 2027 Matthew Bogard</span></footer>
 <dialog id="film" aria-label="Intro video"><video controls playsinline preload="none" poster="/media/me.jpg" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video><button type="button" data-close>Close</button></dialog>
-<nav id="chooser" aria-label="Color schemes to compare"><p aria-live="polite">Colors</p><div><button type="button" data-pick="1" aria-pressed="false" aria-label="1. Navy and lamplight">1</button><button type="button" data-pick="2" aria-pressed="false" aria-label="2. Black and blue">2</button><button type="button" data-pick="3" aria-pressed="false" aria-label="3. Navy and sand">3</button><button type="button" data-pick="4" aria-pressed="false" aria-label="4. Sea glass">4</button><button type="button" data-pick="5" aria-pressed="false" aria-label="5. White and cobalt">5</button><button type="button" data-pick="6" aria-pressed="false" aria-label="6. Charcoal and signal red">6</button><button type="button" data-pick="7" aria-pressed="false" aria-label="7. Plum and peach">7</button><button type="button" data-pick="8" aria-pressed="false" aria-label="8. Black and white">8</button></div></nav>
 <script>
 for (const button of document.querySelectorAll('[data-copy]')) {
   const words = button.textContent
@@ -157,25 +126,6 @@ const type = () => {
   setTimeout(type, wait)
 }
 setTimeout(type, 1600)
-
-// Color schemes to compare. Pressing the chosen number again goes back to the page's own colors.
-{
-  const root = document.documentElement, phone = document.querySelector('.top img'), own = phone.getAttribute('src'), title = document.querySelector('#chooser p'), picks = [...document.querySelectorAll('[data-pick]')]
-  const show = () => {
-    const n = root.dataset.scheme
-    for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.pick === n))
-    title.textContent = n ? picks[n - 1].getAttribute('aria-label') : 'Colors'
-    phone.src = n ? '/media/phone-' + n + '.webp' : own
-  }
-  for (const b of picks) b.onclick = () => {
-    if (root.dataset.scheme === b.dataset.pick) delete root.dataset.scheme
-    else root.dataset.scheme = b.dataset.pick
-    try { localStorage.setItem('front.scheme', root.dataset.scheme ?? '') } catch {}
-    show()
-  }
-  document.getElementById('chooser').addEventListener('pointerenter', () => { for (const b of picks) new Image().src = '/media/phone-' + b.dataset.pick + '.webp' }, { once: true })
-  show()
-}
 </script>
 </body>
 </html>
