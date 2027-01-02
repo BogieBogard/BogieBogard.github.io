@@ -30,6 +30,25 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
 .top{position:relative;min-height:90svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 20px 40px;text-align:center;isolation:isolate;overflow:hidden;background:#000}
 .top::before{content:'';position:absolute;inset:0;z-index:-1;background:#fff;-webkit-mask:url(/media/world.svg) center/cover;mask:url(/media/world.svg) center/cover;opacity:.25}
 .top>.mb{position:absolute;top:22px;left:clamp(20px,4.8vw,70px);font-size:24px}
+.top[data-design]::before{mask:none;-webkit-mask:none;opacity:1;background:linear-gradient(#02081544,#01050cb8 40%,#0007129c 68%,#02060d88),var(--art) center/cover no-repeat;background-color:#020811}
+.top[data-design] :is(h1,.job,.type){text-shadow:0 2px 14px #000}
+.top[data-design="orbit"]::before{filter:brightness(1.65) saturate(1.4);background-position:67% 75%}
+.top[data-design="ocean"]::before{filter:grayscale(.9) brightness(.72)}
+.top[data-design="sf"]::before{background-position:42% center;filter:brightness(.85) saturate(.75)}
+.top[data-design="peaks"]::before{filter:grayscale(.9)}
+.top:is([data-design="peaks"],[data-design="ocean"])::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#082c5b,#01152d);mix-blend-mode:color}
+.top[data-design="peaks"]::after{background:url(/media/designs/terrain.svg) center/cover;mix-blend-mode:screen;opacity:.45}
+.designs{position:absolute;right:clamp(16px,4.8vw,70px);top:18px;z-index:2;font-size:15px;text-align:left}
+.designs summary,.options{border:1px solid #ffffff38;background:#08101def;box-shadow:0 6px 30px #0004}
+.designs summary{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:46px;border-radius:25px;padding:0 16px;list-style:none;font-weight:500}
+.designs summary::-webkit-details-marker{display:none}
+.designs[open] summary{border-color:#60bafa}
+.options{position:absolute;right:0;top:calc(100% + 8px);width:min(274px,88vw);padding:6px;border-radius:19px;max-height:calc(100svh - 90px);overflow:auto}
+.options button{border:none;border-radius:13px;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;background:transparent;padding:6px 12px 6px 6px}
+.options button::before{content:'';width:54px;height:38px;border-radius:9px;background:#111 var(--thumb) center/cover}
+.options button:hover,.options button[aria-pressed=true]{background:#21344b}
+.options button[aria-pressed=true]::after{content:'✓';color:#66c6ff;margin-left:auto;font-size:19px}
+.options button:focus-visible{outline-offset:-3px}
 .top h1{font-size:clamp(32px,3.4vw,46px);font-weight:700;line-height:1.35;letter-spacing:.6em;margin-right:-.6em;text-transform:uppercase}
 .top .job{margin-top:16px;font-size:14px;font-weight:500;letter-spacing:.28em;margin-right:-.28em;text-transform:uppercase}
 .top .type{margin-top:36px;font-size:clamp(17px,1.5vw,20px);font-weight:700;text-transform:uppercase}
@@ -72,6 +91,60 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
 <main>
 <header class="top">
 <span class="mb">MB</span>
+<details class="designs" hidden>
+  <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><circle cx="8" cy="10" r="1.5"/><path d="m3 17 5-4 4 3 5-6 5 6"/></svg>Design</summary>
+  <div class="options" role="group" aria-label="Background design"></div>
+</details>
+<script>
+(() => {
+  const picker = document.querySelector('.designs')
+  const hero = picker.parentElement
+  const options = picker.querySelector('.options')
+  const key = 'mb.home.design'
+  const url = new URL(location.href)
+  const designs = new Map([
+    ['map','World map'], ['orbit','Earth from orbit'], ['ocean','Midnight ocean'],
+    ['glass','Liquid glass'], ['sf','San Francisco'], ['peaks','Topographic peaks']
+  ])
+  function choose(id) {
+    if (id === 'map') {
+      delete hero.dataset.design
+      hero.style.removeProperty('--art')
+    } else {
+      hero.dataset.design = id
+      hero.style.setProperty('--art', 'url(/media/designs/' + id + '.webp)')
+    }
+    for (const btn of options.children) btn.setAttribute('aria-pressed', String(btn.value === id))
+  }
+  function close() {
+    picker.open = false
+    picker.querySelector('summary').focus({preventScroll:true})
+  }
+  for (const [id,label] of designs) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.value = id
+    b.textContent = label
+    b.style.setProperty('--thumb', id === 'map' ? 'url(/media/world.svg)' : 'url(/media/designs/' + id + '-small.webp)')
+    b.onclick = () => {
+      choose(id)
+      try { localStorage.setItem(key,id) } catch {}
+      const current = new URL(location.href)
+      current.searchParams.set('design',id)
+      history.replaceState(history.state,'',current)
+      close()
+    }
+    options.append(b)
+  }
+  let initial = url.searchParams.get('design')
+  try { if (!designs.has(initial)) initial = localStorage.getItem(key) } catch {}
+  choose(designs.has(initial) ? initial : 'map')
+  picker.hidden = false
+  document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false })
+  picker.addEventListener('keydown', e => { if (e.key === 'Escape') close() })
+  picker.addEventListener('focusout', e => { if (e.relatedTarget && !picker.contains(e.relatedTarget)) picker.open = false })
+})()
+</script>
 <h1>Matthew<br>Bogard</h1>
 <p class="job">Senior Full Stack Engineer</p>
 <p class="type"><span class="hide">I am a Senior Full Stack Engineer</span><span aria-hidden="true">I am <i data-an>an</i> <b data-type="Agentic AI|Forward Deployed|Applied AI|AWS Certified|JavaScript|Python|PHP|Java|Node.js|React|Back-End|Front-End|Senior Full Stack">Agentic AI</b> Engineer</span></p>
