@@ -89,7 +89,7 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
 </head>
 <body>
 <main>
-<header class="top">
+<header class="top" data-design="peaks" style="--art:url(/media/designs/peaks.webp)">
 <span class="mb">MB</span>
 <details class="designs" hidden>
   <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><circle cx="8" cy="10" r="1.5"/><path d="m3 17 5-4 4 3 5-6 5 6"/></svg>Design</summary>
@@ -102,6 +102,7 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
   const options = picker.querySelector('.options')
   const key = 'mb.home.design'
   const url = new URL(location.href)
+  const showPicker = false
   const designs = new Map([
     ['map','World map'], ['orbit','Earth from orbit'], ['ocean','Midnight ocean'],
     ['glass','Liquid glass'], ['sf','San Francisco'], ['peaks','Topographic peaks']
@@ -137,9 +138,9 @@ body{background:#000;color:#fff;font:400 18px/1.55 Montserrat,system-ui,sans-ser
     options.append(b)
   }
   let initial = url.searchParams.get('design')
-  try { if (!designs.has(initial)) initial = localStorage.getItem(key) } catch {}
-  choose(designs.has(initial) ? initial : 'map')
-  picker.hidden = false
+  try { if (showPicker && !designs.has(initial)) initial = localStorage.getItem(key) } catch {}
+  choose(designs.has(initial) ? initial : "peaks")
+  picker.hidden = !showPicker
   document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false })
   picker.addEventListener('keydown', e => { if (e.key === 'Escape') close() })
   picker.addEventListener('focusout', e => { if (e.relatedTarget && !picker.contains(e.relatedTarget)) picker.open = false })

@@ -11,7 +11,7 @@ This repo is served by GitHub Pages at **mbogard.com**.
 
 ### Homepage design picker
 
-The root header in index.html reads `?design=map|orbit|ocean|glass|sf|peaks` before the local preference `mb.home.design`. Only explicit selections update local storage. The default remains the map. Keep the picker when publishing changes to the landing page. No changes are needed in the game builds.
+The homepage defaults to Topographic Mountains. The Design picker is hidden and saved choices are ignored while hidden. Explicit preview links still work with `?design=map|orbit|ocean|glass|sf|peaks`. Set `showPicker` in index.html to true to re-enable the picker and saved preferences.
 
 The WebP backgrounds and small previews are served locally from media/designs. Liquid glass was generated for this page. The other photographs are from Unsplash under its [license](https://unsplash.com/license), with CSS lighting and a custom SVG contour overlay for the mountains.
 
