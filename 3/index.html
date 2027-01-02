@@ -1,74 +1,66 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Matthew Bogard • Software engineering</title>
-<link rel="stylesheet" href="studio.css">
-<body>
+<title>Matthew Bogard — Full-Stack Engineer &amp; AI Builder</title>
+<link rel="stylesheet" href="./brief.css">
 <header>
-<a href="mailto:matthewkbogard@gmail.com">Write to Matthew</a>
-<select aria-label="Choose a design"><option value="cove">The Cove</option><option value="desktop">Desktop</option><option value="interview">Interview</option></select>
+<a href="/" class="brand" aria-label="Matthew Bogard home">MB<span>.</span></a>
+<a href="mailto:matthewkbogard@gmail.com">Email Matthew <span aria-hidden="true">→</span></a>
 </header>
 <main>
-<section id="cove">
-<canvas aria-hidden="true"></canvas>
-<article>
-<small>Full-stack engineering</small>
+<section>
 <h1>Matthew Bogard</h1>
-<p>Eight years in software. A few of my projects are just across the water.</p>
-<button data-open="story">My background</button>
-<button data-film><svg width="10" height="11" viewBox="0 0 10 11" aria-hidden="true"><path fill="currentColor" d="M0 0L10 5.5L0 11Z"/></svg> Watch intro</button>
+<h2>Full-Stack Engineer &amp; AI Builder</h2>
+<ul>
+<li><strong>8+ years</strong> building software across the stack.</li>
+<li>I managed a credit card approval pipeline supporting <strong>$2B+ in annual revenue.</strong></li>
+<li><strong>Stanford Online</strong> Machine Learning Specialization<br><strong>AWS</strong> Certified Solutions Architect – Associate</li>
+</ul>
+<button id="meet"><img src="/media/me.jpg" alt="">Meet Matthew <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0L12 7L0 14Z"/></svg></button>
+</section>
+<article>
+<div class="clip">
+<video id="demo" muted loop playsinline preload="metadata" poster="/media/storm.jpg" src="islands.mp4" aria-label="Island game preview with AI-generated dialogue"></video>
+<div class="tools"><button id="sound">Hear AI voices</button><button id="pause">Play</button></div>
+<div id="line">So, what does the client need?</div>
+</div>
+<div class="feature"><h3>Eleven Pages</h3><a href="/play/">Play now →</a></div>
+<p>I directed AI agents to build a playable portfolio and used Qwen to give the captain and first mate their voices.</p>
 </article>
-<a class="sail" href="/play/" aria-label="Set sail in the portfolio game">
-<svg viewBox="0 0 92 100"><path stroke="#25353b" stroke-width="2" d="M52 4v80"/><path fill="#fff8d9" d="M56 20L80 72H56Z"/><path fill="#ed4020" d="M49 7Q29 43 6 75L49 70Z"/><path fill="#aa2718" d="M49 7L38 71L49 70Z"/><path fill="#152e33" d="M3 79H88L75 90H18Z"/></svg>
-<b>Set sail →</b></a>
-<a class="road" href="/drive/">Take the car →</a>
-</section>
-<section hidden id="desktop">
-<div class="screen">
-<div class="title"><i></i> Bogard OS <time></time></div>
-<div class="files">
-<button data-open="story"><i></i>Read me</button>
-<button data-open="agents"><i></i>AI lab</button>
-<button data-open="games"><i></i>Arcade</button>
-<a href="https://github.com/BogieBogard"><i></i>GitHub</a>
-</div>
-<div class="window">
-<div class="bar">hello.txt</div>
-<h1>Hi, I’m Matthew.</h1>
-<p>I write software. I also like making ordinary things playable. Even this portfolio has a driving mode.</p>
-<button data-film>Play intro.mov</button>
-</div>
-</div>
-<div class="case"><strong>Matthew Bogard</strong><span>Software engineer</span><i></i></div>
-</section>
-<section hidden id="interview">
-<small>Matthew Bogard &nbsp; / &nbsp; Software engineer</small>
-<h1>Ask me<br>anything<span>.</span></h1>
-<p>Pick the first question.</p>
-<details><summary>What carried the most risk?</summary><p>I managed a credit card approval pipeline that supported more than $2 billion in annual revenue.</p></details>
-<details><summary>What do you delegate to AI?</summary><p>I give agents separate parts of a build. One might work on navigation while another handles the scenery. I decide how the pieces fit and test the result.</p></details>
-<details><summary>Can I try something?</summary><p>You can <a href="/drive/">drive between projects</a> or <a href="/play/">explore by sea</a>. Both run in your browser.</p></details>
-<details><summary>What’s the short version?</summary><p>Eight years of full-stack engineering, from financial systems to interactive worlds. <button data-film>Hear it from me →</button></p></details>
-<a class="own" href="mailto:matthewkbogard@gmail.com">Ask your own →</a>
-</section>
 </main>
-<dialog><button class="close" aria-label="Close">×</button><div id="content"></div></dialog>
-<template id="story">
-<h2>My background</h2>
-<p>I’ve spent eight years building software. I managed a credit card approval pipeline supporting more than $2 billion in annual revenue.</p>
-<p>Today I also coordinate AI agents on software projects, splitting up the work and checking how it all comes together.</p>
-<button data-film>Watch my introduction →</button>
-</template>
-<template id="agents">
-<h2>AI lab</h2>
-<p>On my island game, I split the work between Codex and Claude. One job was figuring out how to dock the boat and get players into another game.</p>
-<p>The tricky part is the handoff. Where does the player land? How do they get back? That’s what I test when the pieces come together.</p>
-<a href="/play/">Visit the islands →</a>
-</template>
-<template id="games"><h2>Choose a game</h2><p><a href="/drive/">Drive through my projects →</a></p><p><a href="/play/">Explore the islands →</a></p><p><a href="/swing/">Swing over Manhattan →</a></p></template>
-<template id="film"><video playsinline controls src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video></template>
-<script src="land.js"></script>
-<script src="studio.js"></script>
-</body></html>
+<footer><a href="mailto:matthewkbogard@gmail.com">matthewkbogard@gmail.com</a><a href="/drive/">Drive through my projects →</a><a href="https://github.com/BogieBogard">GitHub</a></footer>
+<dialog aria-label="Matthew’s introduction"><button id="close">Close ×</button><video controls playsinline preload="none" src="/intro/assets/matthew-bogard-intro.mp4?v=31"></video></dialog>
+<script>
+const demo=document.querySelector('#demo'),sound=document.querySelector('#sound'),pause=document.querySelector('#pause')
+const line=document.querySelector('#line')
+demo.ontimeupdate=()=>{
+ const t=demo.currentTime
+ line.textContent=t<2.38?'So, what does the client need?':'A software developer. They sent a job description.'
+}
+demo.onplay=()=>pause.textContent='Pause'
+demo.onpause=()=>pause.textContent='Play'
+function playDemo(){demo.play().catch(()=>pause.textContent='Play')}
+pause.onclick=()=>demo.paused?playDemo():demo.pause()
+sound.onclick=()=>{
+ demo.muted=!demo.muted
+ demo.loop=demo.muted
+ if(!demo.muted){demo.currentTime=0;playDemo()}
+ sound.textContent=demo.muted?'Hear AI voices':'Mute'
+}
+demo.onended=()=>{demo.muted=true;demo.loop=true;sound.textContent="Hear AI voices";demo.currentTime=0;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)playDemo()}
+const film=document.querySelector('dialog'),intro=film.querySelector('video')
+let resume=false
+document.querySelector('#meet').onclick=()=>{
+ resume=!demo.paused
+ demo.pause()
+ film.showModal()
+ intro.play().catch(()=>{})
+}
+document.querySelector('#close').onclick=()=>film.close()
+film.onclick=e=>{if(e.target===film)film.close()}
+film.onclose=()=>{intro.pause();if(resume)playDemo()}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)playDemo()
+</script>
+</html>
